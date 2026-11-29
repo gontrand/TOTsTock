@@ -19,6 +19,27 @@ export interface ChangelogEntry {
  */
 export const RECENT_CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: '5.28.2',
+    schemaVersion: '2.10.0',
+    date: '2026-11-29',
+    title: {
+      fr: 'Correctif SQL : rôle serveur et diagnostic',
+      en: 'SQL fix: server role and diagnostic',
+      nl: 'SQL-fix: serverrol en diagnose',
+    },
+    highlights: {
+      fr: [
+        'Les fonctions SQL qui reconnaissent une session serveur (service_role / postgres) comme super administrateur conservent ce comportement après le passage aux permissions : diagnostic d’installation, transferts, commandes, recherche, lots de stock.',
+      ],
+      en: [
+        'SQL functions that recognise a server session (service_role / postgres) as super administrator keep that behaviour after the move to permissions: installation diagnostic, transfers, orders, search, stock batches.',
+      ],
+      nl: [
+        'SQL-functies die een serversessie (service_role / postgres) als superbeheerder herkennen behouden dat gedrag na de overstap naar machtigingen: installatiediagnose, transfers, bestellingen, zoeken, voorraadbatches.',
+      ],
+    },
+  },
+  {
     version: '5.28.1',
     schemaVersion: '2.10.0',
     date: '2026-11-29',

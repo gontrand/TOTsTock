@@ -130,7 +130,7 @@ BEGIN
       -- Périmètre dépôts de l'utilisateur (sauf rôles 0/1/service ou perm_mov_view_all / perm_orders_manage)
       AND (
         v_is_service
-        OR public.is_administrator()
+        OR (v_caller_role = 0 OR public.is_administrator())
         OR public.current_user_has_perm('perm_mov_view_all')
         OR public.current_user_has_perm('perm_orders_manage')
         OR v_allowed_depots IS NULL

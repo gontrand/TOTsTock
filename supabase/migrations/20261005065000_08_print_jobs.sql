@@ -1218,7 +1218,7 @@ BEGIN
     LIMIT 1;
   END IF;
 
-  IF v_caller_role IS NULL OR NOT (public.is_administrator() OR public.current_user_has_perm('perm_diagnostic')) THEN
+  IF v_caller_role IS NULL OR NOT (v_caller_role = 0 OR public.is_administrator() OR public.current_user_has_perm('perm_diagnostic')) THEN
     RAISE EXCEPTION 'Accès refusé : le diagnostic d''installation requiert perm_diagnostic ou perm_admin_level.'
       USING ERRCODE = '42501';
   END IF;

@@ -219,7 +219,7 @@ BEGIN
 
   IF NOT (
     public.is_super_admin()
-    OR public.is_administrator()
+    OR (v_caller_role = 0 OR public.is_administrator())
     OR public.current_user_has_perm('perm_manage_depots')
   ) THEN
     RAISE EXCEPTION 'Permission refusée : perm_manage_depots (ou rôle Administrateur) requise pour gérer les responsables d''un dépôt.'
@@ -456,7 +456,7 @@ BEGIN
     RETURN false;
   END IF;
 
-  IF public.is_super_admin() OR public.current_user_has_perm('perm_admin_level') THEN
+  IF p_role_id = 0 OR public.is_super_admin() OR public.current_user_has_perm('perm_admin_level') THEN
     RETURN true;
   END IF;
 
@@ -499,7 +499,8 @@ BEGIN
     RETURN false;
   END IF;
 
-  IF public.is_super_admin()
+  IF p_role_id = 0
+     OR public.is_super_admin()
      OR public.current_user_has_perm('perm_admin_level')
      OR public.current_user_has_perm('perm_stock_receive_all') THEN
     RETURN true;
@@ -1032,7 +1033,7 @@ BEGIN
   END IF;
 
   -- L'expéditeur ne peut pas valider sa propre réception (sauf admin rôles 0/1)
-  IF v_trf.sender_id = v_caller_id AND NOT (public.is_super_admin() OR public.is_administrator()) THEN
+  IF v_trf.sender_id = v_caller_id AND NOT (public.is_super_admin() OR (v_caller_role = 0 OR public.is_administrator())) THEN
     RAISE EXCEPTION 'Séparation des tâches : l''expéditeur ne peut pas valider lui-même la réception de son propre transfert.'
       USING ERRCODE = '42501';
   END IF;
@@ -1459,7 +1460,7 @@ BEGIN
   IF NOT (
     v_trf.sender_id = v_caller_id
     OR public.is_super_admin()
-    OR public.is_administrator()
+    OR (v_caller_role = 0 OR public.is_administrator())
     OR EXISTS (
       SELECT 1 FROM public.stk_depot_holders h
       WHERE (h.depot_id = v_trf.source_depot_id OR LOWER(TRIM(h.depot_id)) = LOWER(TRIM(v_trf.source_depot)))
@@ -1623,7 +1624,7 @@ BEGIN
   END IF;
 
   -- Jamais par le receveur qui a modifié la quantité
-  IF v_trf.receiver_id = v_caller_id AND NOT (public.is_super_admin() OR public.is_administrator()) THEN
+  IF v_trf.receiver_id = v_caller_id AND NOT (public.is_super_admin() OR (v_caller_role = 0 OR public.is_administrator())) THEN
     RAISE EXCEPTION 'Séparation des tâches : le receveur qui a modifié la quantité ne peut pas confirmer lui-même cet écart.'
       USING ERRCODE = '42501';
   END IF;
@@ -1632,7 +1633,7 @@ BEGIN
   IF NOT (
     v_trf.sender_id = v_caller_id
     OR public.is_super_admin()
-    OR public.is_administrator()
+    OR (v_caller_role = 0 OR public.is_administrator())
     OR EXISTS (
       SELECT 1 FROM public.stk_depot_holders h
       WHERE (h.depot_id = v_trf.source_depot_id OR LOWER(TRIM(h.depot_id)) = LOWER(TRIM(v_trf.source_depot)))
@@ -1832,7 +1833,7 @@ BEGIN
 
   IF NOT (
     public.is_super_admin()
-    OR public.is_administrator()
+    OR (v_caller_role = 0 OR public.is_administrator())
     OR public.current_user_has_perm('perm_stock_receive_all')
   ) THEN
     RAISE EXCEPTION 'Permission refusée : perm_stock_receive_all (ou rôle Administrateur) requise pour arbitrer un litige de transfert.'
@@ -2031,7 +2032,7 @@ BEGIN
     AND t.created_at <= (now() - v_threshold)
     AND (
       public.is_super_admin()
-      OR public.is_administrator()
+      OR (v_caller_role = 0 OR public.is_administrator())
       OR public.current_user_has_perm('perm_stock_receive_all')
       OR t.sender_id = v_caller_id
       OR EXISTS (
@@ -2106,7 +2107,7 @@ BEGIN
 
   IF NOT (
     public.is_super_admin()
-    OR public.is_administrator()
+    OR (v_caller_role = 0 OR public.is_administrator())
     OR public.current_user_has_perm('perm_report_stock_levels')
   ) THEN
     RAISE EXCEPTION 'Permission refusée : perm_report_stock_levels est requise pour consulter les rapports de niveau de stock.'
@@ -2115,7 +2116,7 @@ BEGIN
 
   v_can_view_prices := (
     public.is_super_admin()
-    OR public.is_administrator()
+    OR (v_caller_role = 0 OR public.is_administrator())
     OR public.current_user_has_perm('perm_prod_view_price')
   );
 

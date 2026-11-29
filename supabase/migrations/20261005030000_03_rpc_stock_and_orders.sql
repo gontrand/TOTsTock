@@ -425,7 +425,7 @@ BEGIN
   IF v_mov_type IN ('OUT', 'LOSS') THEN
     IF NOT (
       public.is_super_admin()
-      OR public.is_administrator()
+      OR (v_caller_role = 0 OR public.is_administrator())
       OR public.current_user_has_perm('perm_mov_out')
       OR public.current_user_has_perm('perm_prod_movement_direct')
     ) THEN
@@ -434,7 +434,7 @@ BEGIN
   ELSIF v_mov_type IN ('IN', 'RETURN') THEN
     IF NOT (
       public.is_super_admin()
-      OR public.is_administrator()
+      OR (v_caller_role = 0 OR public.is_administrator())
       OR public.current_user_has_perm('perm_stock_in')
       OR public.current_user_has_perm('perm_prod_movement_direct')
     ) THEN
@@ -443,7 +443,7 @@ BEGIN
   ELSIF v_mov_type = 'TRANSFER' THEN
     IF NOT (
       public.is_super_admin()
-      OR public.is_administrator()
+      OR (v_caller_role = 0 OR public.is_administrator())
       OR public.current_user_has_perm('perm_stock_transfer')
       OR public.current_user_has_perm('perm_mov_out')
       OR public.current_user_has_perm('perm_stock_in')
@@ -454,7 +454,7 @@ BEGIN
   ELSIF v_mov_type = 'INVENTORY' THEN
     IF NOT (
       public.is_super_admin()
-      OR public.is_administrator()
+      OR (v_caller_role = 0 OR public.is_administrator())
       OR public.current_user_has_perm('perm_menu_inventory_audit')
       OR public.current_user_has_perm('perm_inventory_validate')
     ) THEN
@@ -477,7 +477,7 @@ BEGIN
     END IF;
   END IF;
 
-  IF NOT (public.is_super_admin() OR public.is_administrator()) THEN
+  IF NOT (public.is_super_admin() OR (v_caller_role = 0 OR public.is_administrator())) THEN
     IF v_allowed_depots IS NOT NULL AND array_length(v_allowed_depots, 1) > 0 THEN
       IF NOT ('*' = ANY(v_allowed_depots) OR 'ALL' = ANY(v_allowed_depots) OR v_source_depot = ANY(v_allowed_depots)) THEN
         RAISE EXCEPTION 'Accès refusé au dépôt source "%". Vos droits ne couvrent pas ce magasin.', v_source_depot USING ERRCODE = '42501';
@@ -776,7 +776,7 @@ BEGIN
     IF NOT (
       public.is_super_admin()
       OR v_caller_role = 0
-      OR (public.is_administrator() AND (v_order.requester_department IS NULL OR EXISTS (SELECT 1 FROM public.core_users u WHERE u.auth_user_id = auth.uid() AND (u.department IS NULL OR LOWER(TRIM(u.department)) = LOWER(TRIM(v_order.requester_department))))))
+      OR ((v_caller_role = 0 OR public.is_administrator()) AND (v_order.requester_department IS NULL OR EXISTS (SELECT 1 FROM public.core_users u WHERE u.auth_user_id = auth.uid() AND (u.department IS NULL OR LOWER(TRIM(u.department)) = LOWER(TRIM(v_order.requester_department))))))
       OR public.current_user_has_perm('perm_order_approve')
       OR public.current_user_has_perm('perm_orders_manage')
       OR public.current_user_has_perm('perm_menu_order_prep')
@@ -834,7 +834,7 @@ BEGIN
     ELSE
       IF NOT (
         public.is_super_admin()
-        OR (public.is_administrator() AND (v_order.requester_department IS NULL OR EXISTS (SELECT 1 FROM public.core_users u WHERE u.auth_user_id = auth.uid() AND (u.department IS NULL OR LOWER(TRIM(u.department)) = LOWER(TRIM(v_order.requester_department))))))
+        OR ((v_caller_role = 0 OR public.is_administrator()) AND (v_order.requester_department IS NULL OR EXISTS (SELECT 1 FROM public.core_users u WHERE u.auth_user_id = auth.uid() AND (u.department IS NULL OR LOWER(TRIM(u.department)) = LOWER(TRIM(v_order.requester_department))))))
         OR public.current_user_has_perm('perm_menu_order_prep')
         OR EXISTS (SELECT 1 FROM public.core_users u WHERE u.auth_user_id = auth.uid() AND u.is_preparer = true)
       ) THEN

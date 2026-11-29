@@ -157,7 +157,7 @@ VALUES (1, '2.10.0', '1.0.0', '1.0.0', '5.17.0', NULL)
 ON CONFLICT (id) DO UPDATE
 SET schema_version = '2.10.0',
     min_schema_version = COALESCE(NULLIF(TRIM(public.core_app_compat.min_schema_version), ''), '1.0.0'),
-    latest_version = '5.28.1';
+    latest_version = '5.28.2';
 
 -- =========================================================================
 -- 3. DIAGNOSTIC D'INSTALLATION (Point 7, v37, v40, v41, v42)
@@ -304,7 +304,7 @@ BEGIN
     LIMIT 1;
   END IF;
 
-  IF v_caller_role IS NULL OR NOT (public.is_administrator() OR public.current_user_has_perm('perm_diagnostic')) THEN
+  IF v_caller_role IS NULL OR NOT (v_caller_role = 0 OR public.is_administrator() OR public.current_user_has_perm('perm_diagnostic')) THEN
     RAISE EXCEPTION 'Accès refusé : le diagnostic d''installation requiert perm_diagnostic ou perm_admin_level.'
       USING ERRCODE = '42501';
   END IF;
