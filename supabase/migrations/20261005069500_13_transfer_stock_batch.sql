@@ -148,7 +148,7 @@ BEGIN
   -- 2. Vérification de la permission : rôles 0/1 ou perm_stock_transfer
   IF NOT (
     public.is_super_admin()
-    OR v_caller_role IN (0, 1)
+    OR public.is_administrator()
     OR public.current_user_has_perm('perm_stock_transfer')
   ) THEN
     RAISE EXCEPTION 'Permission denied: perm_stock_transfer required for inter-depot stock transfer' USING ERRCODE = '42501';
@@ -193,7 +193,7 @@ BEGIN
   END IF;
 
   -- Vérification des dépôts autorisés (allowed_depots) sauf rôles 0 et 1
-  IF NOT (public.is_super_admin() OR v_caller_role IN (0, 1)) THEN
+  IF NOT (public.is_super_admin() OR public.is_administrator()) THEN
     IF v_allowed_depots IS NOT NULL AND array_length(v_allowed_depots, 1) > 0 THEN
       IF NOT ('*' = ANY(v_allowed_depots) OR 'ALL' = ANY(v_allowed_depots) OR v_source_depot = ANY(v_allowed_depots)) THEN
         RAISE EXCEPTION 'Accès refusé au dépôt source "%". Vos droits ne couvrent pas ce magasin.', v_source_depot USING ERRCODE = '42501';

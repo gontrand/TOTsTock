@@ -432,10 +432,16 @@ export function maskSupabaseAnonKey(rawKey?: string | null): string {
 /**
  * Vérifie si l'utilisateur courant est autorisé à remplacer la clé Supabase connectée (rôles 0 ou 1 uniquement).
  */
-export function canUserReplaceSupabaseKey(user?: { role_id?: number | string | null } | null): boolean {
+export function canUserReplaceSupabaseKey(
+  user?: { role_id?: number | string | null; permissions?: string[] | null } | null
+): boolean {
+  // v5.28.0 : 100 % permissions. Seul le super admin (role 0) reste reconnu en dur ;
+  // tout autre rôle doit porter perm_admin_level (ou le joker '*').
   if (!user || user.role_id === undefined || user.role_id === null) return false;
   const roleNum = Number(user.role_id);
-  return roleNum === 0 || roleNum === 1;
+  if (roleNum === 0) return true;
+  const perms = user.permissions || [];
+  return perms.includes('*') || perms.includes('perm_admin_level');
 }
 
 export interface VerifyReplaceSupabaseKeyResult {
@@ -445,13 +451,14 @@ export interface VerifyReplaceSupabaseKeyResult {
 }
 
 /**
- * Vérifie que l'utilisateur courant (rôle 0 ou 1) a bien confirmé son PIN ou mot de passe
+ * Vérifie que l'utilisateur courant (super admin ou permission d'administration) a bien confirmé son PIN ou mot de passe
  * avant d'autoriser le remplacement de la clé Supabase (ou l'affichage du QR de configuration).
  */
 export async function verifyUserPinOrPasswordForKeyReplacement(params: {
   user?: {
     id?: string | number;
     role_id?: number | string | null;
+    permissions?: string[] | null;
     email?: string;
     pin?: string;
   } | null;
@@ -473,7 +480,7 @@ export async function verifyUserPinOrPasswordForKeyReplacement(params: {
     return {
       allowed: false,
       reason: 'FORBIDDEN_ROLE',
-      message: 'Action réservée aux administrateurs (rôles 0 ou 1).',
+      message: "Action réservée aux utilisateurs disposant de la permission d'administration.",
     };
   }
   const cleanSecret = String(params.secretInput || '').trim();

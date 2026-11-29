@@ -2578,7 +2578,7 @@ export const MaterialOrdersModal: React.FC = () => {
 
                   {/* Transfer button for Requester or Manager */}
                   {(String(selectedDetailOrder.requester_id) === String(currentUser?.id) ||
-                    (currentUser && (Number(currentUser.id) === 0 || Number(currentUser.role_id) <= 1 || userHasPermission('perm_orders_manage')))) &&
+                    (currentUser && (Number(currentUser.id) === 0 || userHasPermission('perm_admin_level') || userHasPermission('perm_orders_manage')))) &&
                     selectedDetailOrder.status !== 'COLLECTED' &&
                     selectedDetailOrder.status !== 'REJECTED' && (
                       <button

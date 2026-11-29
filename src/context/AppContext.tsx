@@ -6948,7 +6948,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       );
       const isManagerOrAdmin =
         isAdminLevel(currentUser) ||
-        Number(currentUser?.role_id) === 2 ||
         userHasPermission('perm_orders_manage') ||
         canApproveOrder(order);
 
@@ -8384,15 +8383,26 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const deleteRole = useCallback(async (id: number) => {
     if (Number(id) === 0) return false; // Prevent super role deletion
+    // v5.28.0 : un rôle encore attribué à des utilisateurs ne peut pas être supprimé
+    // (la base le refuse de toute façon : clé étrangère core_users.role_id).
+    if (users.some((u) => Number(u.role_id) === Number(id))) return false;
+    const previousRoles = roles;
     setRoles((prev) => prev.filter((r) => r.id !== id));
     const client = getClientSupabase(supabaseUrl, supabaseKey);
     if (client) {
-      deleteRoleFromSupabase(client, id).catch((err) =>
-        console.warn('Erreur delete role Supabase:', err)
-      );
+      let ok = false;
+      try {
+        ok = await deleteRoleFromSupabase(client, id);
+      } catch (err) {
+        console.warn('Erreur delete role Supabase:', err);
+      }
+      if (!ok) {
+        setRoles(previousRoles);
+        return false;
+      }
     }
     return true;
-  }, [supabaseUrl, supabaseKey]);
+  }, [supabaseUrl, supabaseKey, users, roles]);
 
   const resetRolesToRecommended = useCallback(async () => {
     const freshRoles = RECOMMENDED_ROLES_SPEC.map((r) => ({

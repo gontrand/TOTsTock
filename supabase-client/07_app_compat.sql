@@ -56,7 +56,15 @@ AS $$
     SELECT 1 FROM public.core_users 
     WHERE (auth_user_id = auth.uid() OR id::text = auth.uid()::text)
       AND COALESCE(is_blocked, false) = false 
-      AND role_id IN (0, 1)
+      AND role_id IS NOT NULL
+      AND (
+        role_id = 0
+        OR EXISTS (
+          SELECT 1 FROM public.core_roles r
+          WHERE r.id::text = public.core_users.role_id::text
+            AND ('*' = ANY(r.permissions) OR 'perm_admin_level' = ANY(r.permissions))
+        )
+      )
   );
 $$;
 
@@ -144,7 +152,7 @@ VALUES (1, '2.10.0', '1.0.0', '1.0.0', '5.17.0', NULL)
 ON CONFLICT (id) DO UPDATE
 SET schema_version = '2.10.0',
     min_schema_version = COALESCE(NULLIF(TRIM(public.core_app_compat.min_schema_version), ''), '1.0.0'),
-    latest_version = '5.27.8';
+    latest_version = '5.28.0';
 
 -- =========================================================================
 -- 3. DIAGNOSTIC D'INSTALLATION (Point 7, v37, v40, v41, v42)
@@ -291,8 +299,8 @@ BEGIN
     LIMIT 1;
   END IF;
 
-  IF v_caller_role IS NULL OR v_caller_role NOT IN (0, 1, 5) THEN
-    RAISE EXCEPTION 'Accès refusé : le diagnostic d''installation est réservé aux rôles 0, 1 et 5.'
+  IF v_caller_role IS NULL OR NOT (public.is_administrator() OR public.current_user_has_perm('perm_diagnostic')) THEN
+    RAISE EXCEPTION 'Accès refusé : le diagnostic d''installation requiert perm_diagnostic ou perm_admin_level.'
       USING ERRCODE = '42501';
   END IF;
 

@@ -68,7 +68,7 @@ BEGIN
     RETURN false;
   END IF;
 
-  IF v_role_id IN (0, 1, 5, 8) THEN
+  IF v_role_id = 0 THEN
     RETURN true;
   END IF;
 
@@ -78,7 +78,9 @@ BEGIN
     WHERE n.nspname = 'public' AND p.proname = 'current_user_has_perm'
   ) THEN
     IF public.current_user_has_perm('perm_config_email')
-       OR public.current_user_has_perm('perm_config_db') THEN
+       OR public.current_user_has_perm('perm_config_db')
+       OR public.current_user_has_perm('perm_mail_admin')
+       OR public.current_user_has_perm('perm_admin_level') THEN
       RETURN true;
     END IF;
   END IF;

@@ -49,7 +49,12 @@ BEGIN
   IF v_role IS NULL THEN
     RETURN FALSE;
   END IF;
-  IF v_role IN (0, 1, 2, 6, 7) OR v_preparer THEN
+  IF v_role = 0
+     OR public.current_user_has_perm('perm_admin_level')
+     OR public.current_user_has_perm('perm_depot_view_all')
+     OR public.current_user_has_perm('perm_orders_prepare')
+     OR public.current_user_has_perm('perm_menu_order_prep')
+     OR v_preparer THEN
     RETURN TRUE;
   END IF;
   IF v_dept IS NOT NULL AND EXISTS (

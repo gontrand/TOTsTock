@@ -207,7 +207,11 @@ BEGIN
   IF NOT FOUND THEN RETURN; END IF;
   IF v_uid IS NULL THEN RETURN; END IF;
   IF NOT coalesce(
-       coalesce(v_role IN (0, 1, 5, 6), false)
+       coalesce(v_role = 0
+                OR public.current_user_has_perm('perm_admin_level')
+                OR public.current_user_has_perm('perm_audit_view')
+                OR public.current_user_has_perm('perm_orders_prepare')
+                OR public.current_user_has_perm('perm_menu_order_prep'), false)
        OR coalesce(v_uid = o.requester_id, false)
        OR coalesce(v_uid = o.preparer_id, false)
        OR coalesce(v_uid = o.delegate_id, false), false) THEN

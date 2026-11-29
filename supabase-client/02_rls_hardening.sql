@@ -895,7 +895,8 @@ STABLE
 SECURITY DEFINER
 SET search_path = public
 AS $$
-  SELECT COALESCE((public.current_user_role() IN (0, 1)), false);
+  -- v5.28.0 : 100 % permissions (perm_admin_level ; role 0 = bypass dans current_user_has_perm)
+  SELECT COALESCE(public.current_user_has_perm('perm_admin_level'), false);
 $$;
 
 DROP FUNCTION IF EXISTS public.can_view_movement(TEXT, TEXT, TEXT);
@@ -1189,13 +1190,13 @@ CREATE POLICY "Admin write app_settings"
   FOR ALL
   TO authenticated
   USING (
-    public.current_user_role() IN (0, 1, 5, 8)
+    public.is_administrator()
     OR public.current_user_has_perm('perm_config_db')
     OR public.current_user_has_perm('perm_manage_users')
     OR (public.current_user_id() IS NOT NULL AND key IN ('company_orders_sync', 'company_user_baskets'))
   )
   WITH CHECK (
-    public.current_user_role() IN (0, 1, 5, 8)
+    public.is_administrator()
     OR public.current_user_has_perm('perm_config_db')
     OR public.current_user_has_perm('perm_manage_users')
     OR (public.current_user_id() IS NOT NULL AND key IN ('company_orders_sync', 'company_user_baskets'))
@@ -1407,7 +1408,7 @@ BEGIN
     RETURN true;
   END IF;
 
-  IF v_crole = 8 THEN
+  IF public.current_user_has_perm('perm_order_approve') THEN
     SELECT LOWER(TRIM(COALESCE(u.department, ''))) INTO v_u_dept
     FROM public.core_users u
     WHERE u.id::text = v_cid
@@ -1446,7 +1447,10 @@ CREATE POLICY "Authenticated read material_orders"
   FOR SELECT
   TO authenticated
   USING (
-    public.current_user_role() IN (0, 1, 2, 6, 7)
+    public.is_administrator()
+    OR public.current_user_has_perm('perm_orders_manage')
+    OR public.current_user_has_perm('perm_orders_prepare')
+    OR public.current_user_has_perm('perm_menu_order_prep')
     OR requester_id::text = public.current_user_id()
     OR (preparer_id IS NOT NULL AND preparer_id::text = public.current_user_id())
     OR (pickup_delegate_id IS NOT NULL AND pickup_delegate_id::text = public.current_user_id())
@@ -1470,7 +1474,10 @@ CREATE POLICY "Authenticated update material_orders"
   FOR UPDATE
   TO authenticated
   USING (
-    public.current_user_role() IN (0, 1, 2, 6, 7)
+    public.is_administrator()
+    OR public.current_user_has_perm('perm_orders_manage')
+    OR public.current_user_has_perm('perm_orders_prepare')
+    OR public.current_user_has_perm('perm_menu_order_prep')
     OR requester_id::text = public.current_user_id()
     OR (preparer_id IS NOT NULL AND preparer_id::text = public.current_user_id())
     OR (pickup_delegate_id IS NOT NULL AND pickup_delegate_id::text = public.current_user_id())
@@ -1484,7 +1491,10 @@ CREATE POLICY "Authenticated update material_orders"
     OR public.current_user_is_dept_or_proj_manager_for_order(requester_department, site_number)
   )
   WITH CHECK (
-    public.current_user_role() IN (0, 1, 2, 6, 7)
+    public.is_administrator()
+    OR public.current_user_has_perm('perm_orders_manage')
+    OR public.current_user_has_perm('perm_orders_prepare')
+    OR public.current_user_has_perm('perm_menu_order_prep')
     OR requester_id::text = public.current_user_id()
     OR (preparer_id IS NOT NULL AND preparer_id::text = public.current_user_id())
     OR (pickup_delegate_id IS NOT NULL AND pickup_delegate_id::text = public.current_user_id())
@@ -1572,7 +1582,9 @@ BEGIN
   END IF;
 
   v_is_prep := (
-    v_crole IN (0, 1, 2, 6, 7)
+    v_crole = 0
+    OR public.is_administrator()
+    OR public.current_user_has_perm('perm_orders_prepare')
     OR public.current_user_has_perm('perm_menu_order_prep')
     OR public.current_user_has_perm('perm_order_assign')
     OR public.current_user_has_perm('perm_order_mark_ready')

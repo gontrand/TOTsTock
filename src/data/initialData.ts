@@ -39,6 +39,7 @@ export const RECOMMENDED_ROLES_SPEC: Role[] = [
       'perm_prod_view', 'perm_inv_btn_scan', 'perm_menu_print_labels', 'perm_menu_inventory_audit', 'perm_prod_edit', 'perm_prod_movement_direct', 'perm_stock_transfer', 'perm_prod_batch_cart', 'perm_inv_filters',
       'perm_mov_tabs', 'perm_mov_view_depot', 'perm_mov_tab_my', 'perm_mov_filter_dep', 'perm_mov_export_csv',
       'perm_create_order', 'perm_menu_order_prep', 'perm_order_assign', 'perm_order_mark_ready', 'perm_order_mark_collected',
+      'perm_orders_manage', 'perm_manage_depots',
       'perm_menu_profile', 'perm_menu_language', 'perm_doc_manual'
     ],
   },

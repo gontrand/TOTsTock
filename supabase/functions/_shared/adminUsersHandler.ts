@@ -48,7 +48,12 @@ export async function handleAdminUsersRequest(req: Request): Promise<Response> {
       managedDeptNames.push(callerProfile.department);
     }
 
-    const isDeptManager = Number(callerProfile.role_id) === 8;
+    // v5.28.0 : 100 % permissions. Un « responsable délégué » est un appelant qui gère des
+    // utilisateurs (perm_manage_users) sans porter perm_admin_level ni perm_manage_roles.
+    const isDeptManager =
+      !hasUniversal &&
+      !callerPerms.includes('perm_admin_level') &&
+      !callerPerms.includes('perm_manage_roles');
 
     const logAudit = async (actionType: string, targetId: any, targetName: string, extra: any = {}) => {
       try {
@@ -153,11 +158,22 @@ export async function handleAdminUsersRequest(req: Request): Promise<Response> {
       const targetRoleId = Number(role_id ?? 4);
 
       if (isDeptManager) {
-        if (targetRoleId !== 4 && targetRoleId !== 9) {
+        const { data: targetRoleRow } = await supabaseAdmin
+          .from(TABLES.roles)
+          .select('permissions')
+          .eq('id', targetRoleId)
+          .maybeSingle();
+        const targetRolePerms: string[] = Array.isArray(targetRoleRow?.permissions) ? targetRoleRow.permissions : [];
+        const targetIsPrivileged =
+          !targetRoleRow ||
+          targetRolePerms.some((perm) =>
+            ['*', 'perm_admin_level', 'perm_manage_users', 'perm_manage_roles'].includes(perm)
+          );
+        if (targetIsPrivileged) {
           return jsonResponse(
             {
               success: false,
-              error: 'Délégation Responsable de département : vous ne pouvez créer que des comptes Opérateur (rôle 4) ou Intérimaire (rôle 9).',
+              error: 'Délégation Responsable de département : vous ne pouvez créer que des comptes sans droit de gestion des utilisateurs ni des rôles.',
             },
             403
           );

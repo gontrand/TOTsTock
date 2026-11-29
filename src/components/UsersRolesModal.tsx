@@ -49,6 +49,12 @@ import {
   useRegisterUnsavedForm,
 } from '../services/unsavedChangesGuard';
 
+/** Rôle « sans privilège de gestion » : ni joker, ni administration, ni gestion des utilisateurs/rôles. */
+function isNonPrivilegedRole(role: { permissions?: string[] | null }): boolean {
+  const perms = role.permissions || [];
+  return !perms.some((p) => ['*', 'perm_admin_level', 'perm_manage_users', 'perm_manage_roles'].includes(p));
+}
+
 export const UsersRolesModal: React.FC = () => {
   const {
     usersRolesModal,
@@ -115,6 +121,7 @@ export const UsersRolesModal: React.FC = () => {
   const isDeptManager =
     !isSuperAdmin &&
     !userHasPermission('perm_manage_roles') &&
+    !userHasPermission('perm_admin_level') &&
     departments.some(
       (d) =>
         String(d.manager_id) === String(currentUser?.id || '') ||
@@ -137,7 +144,8 @@ export const UsersRolesModal: React.FC = () => {
 
   const availableRolesToAssign = useMemo(() => {
     if (isDeptManager) {
-      return roles.filter((r) => Number(r.id) === 4 || Number(r.id) === 9);
+      // v5.28.0 : un responsable délégué ne peut attribuer que des rôles sans droit de gestion (permissions, pas numéros)
+      return roles.filter((r) => isNonPrivilegedRole(r));
     }
     if (!isSuperAdmin) {
       return roles.filter((r) => Number(r.id) !== 0);
@@ -241,8 +249,9 @@ export const UsersRolesModal: React.FC = () => {
 
     // Délégation Responsable de département (PDF Chapitre 4)
     if (isDeptManager) {
-      if (targetRoleId !== 4 && targetRoleId !== 9) {
-        setUserFormMsg('Délégation Responsable de département : vous ne pouvez créer que des comptes Opérateur (rôle 4) ou Intérimaire (rôle 9).');
+      const targetRoleObj = roles.find((r) => Number(r.id) === targetRoleId);
+      if (!targetRoleObj || !isNonPrivilegedRole(targetRoleObj)) {
+        setUserFormMsg('Délégation Responsable de département : vous ne pouvez créer que des comptes sans droit de gestion des utilisateurs ni des rôles.');
         return false;
       }
       const deptNorm = (userDepartment || '').toLowerCase().trim();
@@ -1866,7 +1875,17 @@ export const UsersRolesModal: React.FC = () => {
                               onClick={() => {
                                 const confirmMsg = t('role_delete_confirm').replace('{name}', r.name);
                                 if (window.confirm(confirmMsg)) {
-                                  deleteRole(r.id);
+                                  void deleteRole(r.id).then((ok) => {
+                                    if (!ok) {
+                                      window.alert(
+                                        tr(
+                                          language,
+                                          'Suppression impossible : ce rôle est encore attribué à des utilisateurs (ou protégé). Réaffectez-les d\'abord.',
+                                          'Cannot delete: this role is still assigned to users (or protected). Reassign them first.'
+                                        )
+                                      );
+                                    }
+                                  });
                                 }
                               }}
                               className="p-1.5 rounded-lg bg-rose-50 dark:bg-rose-950/50 hover:bg-rose-100 text-rose-600"

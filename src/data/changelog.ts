@@ -19,6 +19,39 @@ export interface ChangelogEntry {
  */
 export const RECENT_CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: '5.28.0',
+    schemaVersion: '2.10.0',
+    date: '2026-11-29',
+    title: {
+      fr: '100 % permissions : plus de rôles codés en dur',
+      en: '100% permissions: no more hard-coded roles',
+      nl: '100 % machtigingen: geen vastgecodeerde rollen meer',
+    },
+    highlights: {
+      fr: [
+        'Les droits d’administration (plafond d’inactivité, clé Supabase, transferts, impression, e-mails, diagnostic, journal) reposent sur les permissions (perm_admin_level…) et plus sur les numéros de rôle 1, 2, 5 ou 8. Seul le rôle 0 (super administrateur) reste reconnu par son numéro.',
+        'Nouvelle permission « Gérer toutes les commandes » (perm_orders_manage), désormais assignable dans l’écran des rôles.',
+        'Un responsable délégué ne peut créer que des comptes dont le rôle n’a aucun droit de gestion (vérifié par permissions, plus par les numéros 4 et 9).',
+        'Suppression d’un rôle : refusée s’il est encore attribué à des utilisateurs, avec un message clair (la base le refusait déjà sans prévenir).',
+        'À faire : relancer dist/install.sql sur chaque base client et redéployer les fonctions Edge admin-users et send-report-email.',
+      ],
+      en: [
+        'Administration rights (inactivity cap, Supabase key, transfers, printing, e-mails, diagnostic, audit log) now rely on permissions (perm_admin_level…) instead of role numbers 1, 2, 5 or 8. Only role 0 (super administrator) is still recognised by its number.',
+        'New permission « Manage all orders » (perm_orders_manage), now assignable in the roles screen.',
+        'A delegated manager can only create accounts whose role carries no management right (checked by permissions, no longer by role numbers 4 and 9).',
+        'Deleting a role is refused while users still hold it, with a clear message (the database already refused it silently).',
+        'To do: re-run dist/install.sql on every client database and redeploy the admin-users and send-report-email Edge functions.',
+      ],
+      nl: [
+        'Beheerrechten (inactiviteitsplafond, Supabase-sleutel, transfers, afdrukken, e-mails, diagnose, auditlog) steunen nu op machtigingen (perm_admin_level…) in plaats van rolnummers 1, 2, 5 of 8. Enkel rol 0 (superbeheerder) wordt nog op nummer herkend.',
+        'Nieuwe machtiging « Alle bestellingen beheren » (perm_orders_manage), nu toewijsbaar in het rollenscherm.',
+        'Een gedelegeerde verantwoordelijke kan enkel accounts aanmaken waarvan de rol geen beheerrecht heeft (gecontroleerd via machtigingen, niet meer via rolnummers 4 en 9).',
+        'Een rol verwijderen wordt geweigerd zolang gebruikers die nog hebben, met een duidelijke melding (de database weigerde dit al stilzwijgend).',
+        'Te doen: dist/install.sql opnieuw uitvoeren op elke klantdatabase en de Edge-functies admin-users en send-report-email opnieuw uitrollen.',
+      ],
+    },
+  },
+  {
     version: '5.27.8',
     schemaVersion: '2.10.0',
     date: '2026-11-29',

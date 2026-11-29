@@ -124,9 +124,9 @@ export const DepotsModal: React.FC = () => {
     userHasPermission('perm_manage_depots') ||
     userHasPermission('perm_config_license') ||
     userHasPermission('perm_manage_categories') ||
+    userHasPermission('perm_admin_level') ||
     !currentUser ||
-    Number(currentUser?.id) === 0 ||
-    Number(currentUser?.role_id) <= 2;
+    Number(currentUser?.id) === 0;
 
   const planTier = PLAN_TIERS[license?.plan_type || 'free'] || PLAN_TIERS.free;
   const isUnlimited = maxDepots >= 99999;

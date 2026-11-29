@@ -121,7 +121,7 @@ BEGIN
      SET permissions = (
            SELECT array_agg(DISTINCT p)
              FROM unnest(COALESCE(permissions, ARRAY[]::text[]) ||
-               ARRAY['perm_manage_depots','perm_depot_view_all',
+               ARRAY['perm_manage_depots','perm_depot_view_all','perm_orders_manage',
                      'perm_orders_prepare','perm_stock_receive_all',
                      'perm_transfer_validate']) AS p
          )

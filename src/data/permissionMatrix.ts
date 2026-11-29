@@ -506,6 +506,15 @@ export const MENU_PERMISSION_GROUPS: MenuGroup[] = [
         icon: '🗑️',
         isDangerous: true,
       },
+      {
+        key: 'perm_orders_manage',
+        labelFr: 'Gérer toutes les commandes (valider, déléguer, supprimer)',
+        labelEn: 'Manage all orders (approve, delegate, delete)',
+        descFr: 'v5.28.0 — Remplace l\'ancien accès codé en dur du rôle 2 : permet de gérer les commandes de tous les demandeurs.',
+        descEn: 'v5.28.0 — Replaces the former hard-coded role 2 access: allows managing every requester\'s orders.',
+        icon: '📋',
+        isDangerous: true,
+      },
     ],
   },
   {

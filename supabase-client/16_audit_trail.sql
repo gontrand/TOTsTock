@@ -175,7 +175,7 @@ CREATE POLICY "Authenticated read audit_logs"
   FOR SELECT
   TO authenticated
   USING (
-    public.current_user_role() IN (0, 1)
+    public.is_administrator()
     OR public.current_user_has_perm('perm_audit_view')
     OR public.current_user_has_perm('perm_menu_inventory_audit')
     OR public.current_user_has_perm('perm_view_all_login_logs')
@@ -1115,7 +1115,7 @@ BEGIN
       RAISE EXCEPTION 'Utilisateur non authentifié ou compte bloqué' USING ERRCODE = '42501';
     END IF;
 
-    IF v_caller_role NOT IN (0, 1)
+    IF NOT public.is_administrator()
        AND NOT public.current_user_has_perm('perm_audit_view') THEN
       RAISE EXCEPTION 'Permission refusée : perm_audit_view requise pour consulter le journal d''audit.'
         USING ERRCODE = '42501';

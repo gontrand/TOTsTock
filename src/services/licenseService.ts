@@ -1214,9 +1214,6 @@ async function canCurrentUserDiscoverLicense(client: any, authUser?: any): Promi
             }
           }
         }
-        if (Number.isFinite(roleId) && roleId > 1) {
-          return false;
-        }
       }
     }
   } catch {

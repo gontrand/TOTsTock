@@ -279,7 +279,8 @@ STABLE
 SECURITY DEFINER
 SET search_path = public
 AS $$
-  SELECT COALESCE((public.current_user_role() IN (0, 1)), false);
+  -- v5.28.0 : 100 % permissions (perm_admin_level ; role 0 = bypass dans current_user_has_perm)
+  SELECT COALESCE(public.current_user_has_perm('perm_admin_level'), false);
 $$;
 
 -- (pas de DROP de can_view_movement(4 arguments) : des politiques en dépendent ; CREATE OR REPLACE suffit)

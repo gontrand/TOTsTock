@@ -262,10 +262,7 @@ export function filterOrdersByStatusAndSearch(
   const projects = options.projects || [];
   const hasApproveOrderPerm = Boolean(options.hasApproveOrderPerm);
 
-  const isAdmin =
-    currentUser &&
-    (isAdminLevel(currentUser) ||
-      Number(currentUser.role_id) === 2);
+  const isAdmin = Boolean(currentUser && isAdminLevel(currentUser));
 
   return orders
     .filter((order) => {

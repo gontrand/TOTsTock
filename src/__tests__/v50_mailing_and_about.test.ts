@@ -164,7 +164,7 @@ const ORDERED_CLIENT_SCRIPTS = [
 
 describe('Prompt v50 & v51 — LOT 1 : Cohérence des versions (5.16.0 / 2.10.0), en-têtes SQL 00..18 et build:sql --check', () => {
   it('aligne APP_VERSION=5.16.0, EXPECTED_SCHEMA_VERSION=2.10.0, MIN_SUPPORTED_SCHEMA_VERSION=1.0.0 et déclare le script 14 dans SQL_STEPS, supabaseScripts, INSTALL.md et les traductions FR/EN/NL', () => {
-    expect(APP_VERSION).toBe('5.27.8');
+    expect(APP_VERSION).toBe('5.28.0');
     expect(EXPECTED_SCHEMA_VERSION).toBe('2.10.0');
     expect(MIN_SUPPORTED_SCHEMA_VERSION).toBe('1.0.0');
 
@@ -342,7 +342,7 @@ describe('Prompt v50 & v51 — LOT 1 & 2.1 : Tests SQL PGlite de 14_mailing.sql 
       expect(migratedAccRes.rows[0].is_active).toBe(true);
       const migratedAccountId = migratedAccRes.rows[0].id;
 
-      // 4. Tester la règle unique de permissions (_tot_is_mail_admin) : rôles 0, 1, 5, 8 ou perm_config_email ou perm_config_db
+      // 4. Tester la règle unique de permissions (_tot_is_mail_admin) : rôle 0, ou perm_config_email / perm_config_db / perm_mail_admin / perm_admin_level
       const UUID_ADMIN = '00000000-0000-4000-8000-000000000501';
       const UUID_USER = '00000000-0000-4000-8000-000000000502';
       const UUID_ROLE8 = '00000000-0000-4000-8000-000000000508';
@@ -381,7 +381,8 @@ describe('Prompt v50 & v51 — LOT 1 & 2.1 : Tests SQL PGlite de 14_mailing.sql 
       ).rejects.toThrow(/Accès refusé|Permission refusée/i);
       await db.exec(`ROLLBACK;`);
 
-      // Rôle 8 -> _tot_is_mail_admin() = true
+      // v5.28.0 : le numéro de rôle 8 n'ouvre plus rien tout seul (100 % permissions) :
+      // le rôle 8 de base ne porte ni perm_config_email, ni perm_config_db, ni perm_mail_admin -> false
       await db.exec(`
         BEGIN;
         SET LOCAL ROLE authenticated;
@@ -389,7 +390,7 @@ describe('Prompt v50 & v51 — LOT 1 & 2.1 : Tests SQL PGlite de 14_mailing.sql 
         SELECT set_config('request.jwt.claim.role', 'authenticated', true);
       `);
       const role8Check = await db.query<{ ok: boolean }>(`SELECT public._tot_is_mail_admin() AS ok;`);
-      expect(role8Check.rows[0].ok).toBe(true);
+      expect(role8Check.rows[0].ok).toBe(false);
       await db.exec(`ROLLBACK;`);
 
       // Rôle 99 avec perm_config_email -> _tot_is_mail_admin() = true
@@ -1415,7 +1416,7 @@ describe('Prompt v50 & v51 — LOT 2.3, 3 & 4 : Presets E-mails (dont Microsoft 
 
   it('expose les 5 dernières versions dans RECENT_CHANGELOG (FR/EN/NL) et génère un diagnostic À propos sans aucun secret', () => {
     expect(RECENT_CHANGELOG.length).toBeGreaterThanOrEqual(5);
-    expect(RECENT_CHANGELOG[0].version).toBe('5.27.8');
+    expect(RECENT_CHANGELOG[0].version).toBe('5.28.0');
     expect(RECENT_CHANGELOG[0].schemaVersion).toBe('2.10.0');
     for (const entry of RECENT_CHANGELOG.slice(0, 5)) {
       expect(entry.title.fr.length).toBeGreaterThan(5);

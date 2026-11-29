@@ -3132,7 +3132,17 @@ export const DesktopSettingsPage: React.FC<DesktopSettingsPageProps> = ({
                               <button
                                 type="button"
                                 onClick={async () => {
-                                  await deleteRole(r.id);
+                                  const deleted = await deleteRole(r.id);
+                                  if (!deleted) {
+                                    window.alert(
+                                      tr(
+                                        language,
+                                        'Suppression impossible : ce rôle est encore attribué à des utilisateurs (ou protégé). Réaffectez-les d\'abord.',
+                                        'Cannot delete: this role is still assigned to users (or protected). Reassign them first.'
+                                      )
+                                    );
+                                    return;
+                                  }
                                   if (editingRoleId === r.id) resetRoleForm();
                                 }}
                                 className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-rose-50 text-rose-600 cursor-pointer"

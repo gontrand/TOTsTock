@@ -147,15 +147,23 @@ CREATE OR REPLACE FUNCTION public.user_can_access_print_depot(
 )
 RETURNS BOOLEAN
 LANGUAGE plpgsql
-IMMUTABLE
+STABLE
 SET search_path = public
 AS $$
 DECLARE
   v_target TEXT := NULLIF(TRIM(COALESCE(p_depot_name, '')), '');
   v_item TEXT;
 BEGIN
-  -- Rôles 0 et 1 ou joker '*' / 'ALL' dans allowed_depots -> tous les dépôts
-  IF p_role_id IN (0, 1) THEN
+  -- v5.28.0 : super admin (role 0), rôle portant perm_admin_level / perm_depot_view_all / '*',
+  -- ou joker '*' / 'ALL' dans allowed_depots -> tous les dépôts
+  IF p_role_id = 0 THEN
+    RETURN TRUE;
+  END IF;
+  IF p_role_id IS NOT NULL AND EXISTS (
+    SELECT 1 FROM public.core_roles r
+    WHERE r.id::text = p_role_id::text
+      AND ('*' = ANY(r.permissions) OR 'perm_admin_level' = ANY(r.permissions) OR 'perm_depot_view_all' = ANY(r.permissions))
+  ) THEN
     RETURN TRUE;
   END IF;
 
@@ -233,7 +241,7 @@ BEGIN
     v_has_perm := TRUE;
   ELSE
     SELECT r.permissions INTO v_perms FROM public.core_roles r WHERE r.id::text = v_role_id::text LIMIT 1;
-    IF v_perms IS NOT NULL AND ('*' = ANY(v_perms) OR 'perm_menu_print_labels' = ANY(v_perms)) THEN
+    IF v_perms IS NOT NULL AND ('*' = ANY(v_perms) OR 'perm_admin_level' = ANY(v_perms) OR 'perm_menu_print_labels' = ANY(v_perms)) THEN
       v_has_perm := TRUE;
     END IF;
   END IF;
@@ -328,7 +336,7 @@ BEGIN
     v_has_perm := TRUE;
   ELSE
     SELECT r.permissions INTO v_perms FROM public.core_roles r WHERE r.id::text = v_role_id::text LIMIT 1;
-    IF v_perms IS NOT NULL AND ('*' = ANY(v_perms) OR 'perm_menu_print_labels' = ANY(v_perms)) THEN
+    IF v_perms IS NOT NULL AND ('*' = ANY(v_perms) OR 'perm_admin_level' = ANY(v_perms) OR 'perm_menu_print_labels' = ANY(v_perms)) THEN
       v_has_perm := TRUE;
     END IF;
   END IF;
@@ -416,7 +424,7 @@ BEGIN
     v_has_perm := TRUE;
   ELSE
     SELECT r.permissions INTO v_perms FROM public.core_roles r WHERE r.id::text = v_role_id::text LIMIT 1;
-    IF v_perms IS NOT NULL AND ('*' = ANY(v_perms) OR 'perm_menu_print_labels' = ANY(v_perms)) THEN
+    IF v_perms IS NOT NULL AND ('*' = ANY(v_perms) OR 'perm_admin_level' = ANY(v_perms) OR 'perm_menu_print_labels' = ANY(v_perms)) THEN
       v_has_perm := TRUE;
     END IF;
   END IF;
@@ -587,7 +595,7 @@ BEGIN
     v_has_perm := TRUE;
   ELSE
     SELECT r.permissions INTO v_perms FROM public.core_roles r WHERE r.id::text = v_role_id::text LIMIT 1;
-    IF v_perms IS NOT NULL AND ('*' = ANY(v_perms) OR 'perm_menu_print_labels' = ANY(v_perms)) THEN
+    IF v_perms IS NOT NULL AND ('*' = ANY(v_perms) OR 'perm_admin_level' = ANY(v_perms) OR 'perm_menu_print_labels' = ANY(v_perms)) THEN
       v_has_perm := TRUE;
     END IF;
   END IF;
@@ -683,7 +691,7 @@ BEGIN
     v_has_perm := TRUE;
   ELSE
     SELECT r.permissions INTO v_perms FROM public.core_roles r WHERE r.id::text = v_role_id::text LIMIT 1;
-    IF v_perms IS NOT NULL AND ('*' = ANY(v_perms) OR 'perm_menu_print_labels' = ANY(v_perms)) THEN
+    IF v_perms IS NOT NULL AND ('*' = ANY(v_perms) OR 'perm_admin_level' = ANY(v_perms) OR 'perm_menu_print_labels' = ANY(v_perms)) THEN
       v_has_perm := TRUE;
     END IF;
   END IF;
@@ -769,7 +777,7 @@ BEGIN
     v_has_perm := TRUE;
   ELSE
     SELECT r.permissions INTO v_perms FROM public.core_roles r WHERE r.id::text = v_role_id::text LIMIT 1;
-    IF v_perms IS NOT NULL AND ('*' = ANY(v_perms) OR 'perm_menu_print_labels' = ANY(v_perms)) THEN
+    IF v_perms IS NOT NULL AND ('*' = ANY(v_perms) OR 'perm_admin_level' = ANY(v_perms) OR 'perm_menu_print_labels' = ANY(v_perms)) THEN
       v_has_perm := TRUE;
     END IF;
   END IF;
@@ -844,11 +852,11 @@ BEGIN
         USING ERRCODE = '42501';
     END IF;
 
-    IF v_role_id IN (0, 1, 5) THEN
+    IF v_role_id = 0 THEN
       v_has_perm := TRUE;
     ELSE
       SELECT r.permissions INTO v_perms FROM public.core_roles r WHERE r.id::text = v_role_id::text LIMIT 1;
-      IF v_perms IS NOT NULL AND ('*' = ANY(v_perms) OR 'perm_menu_print_labels' = ANY(v_perms)) THEN
+      IF v_perms IS NOT NULL AND ('*' = ANY(v_perms) OR 'perm_admin_level' = ANY(v_perms) OR 'perm_menu_print_labels' = ANY(v_perms)) THEN
         v_has_perm := TRUE;
       END IF;
     END IF;
@@ -909,11 +917,11 @@ BEGIN
         USING ERRCODE = '42501';
     END IF;
 
-    IF v_role_id IN (0, 1) THEN
+    IF v_role_id = 0 THEN
       v_is_admin := TRUE;
     ELSE
       SELECT r.permissions INTO v_perms FROM public.core_roles r WHERE r.id::text = v_role_id::text LIMIT 1;
-      IF v_perms IS NOT NULL AND '*' = ANY(v_perms) THEN
+      IF v_perms IS NOT NULL AND ('*' = ANY(v_perms) OR 'perm_admin_level' = ANY(v_perms)) THEN
         v_is_admin := TRUE;
       END IF;
     END IF;
@@ -978,7 +986,7 @@ BEGIN
     v_has_perm := TRUE;
   ELSE
     SELECT r.permissions INTO v_perms FROM public.core_roles r WHERE r.id::text = v_role_id::text LIMIT 1;
-    IF v_perms IS NOT NULL AND ('*' = ANY(v_perms) OR 'perm_menu_print_labels' = ANY(v_perms)) THEN
+    IF v_perms IS NOT NULL AND ('*' = ANY(v_perms) OR 'perm_admin_level' = ANY(v_perms) OR 'perm_menu_print_labels' = ANY(v_perms)) THEN
       v_has_perm := TRUE;
     END IF;
   END IF;
@@ -1045,7 +1053,7 @@ BEGIN
     v_has_perm := TRUE;
   ELSE
     SELECT r.permissions INTO v_perms FROM public.core_roles r WHERE r.id::text = v_role_id::text LIMIT 1;
-    IF v_perms IS NOT NULL AND ('*' = ANY(v_perms) OR 'perm_menu_print_labels' = ANY(v_perms)) THEN
+    IF v_perms IS NOT NULL AND ('*' = ANY(v_perms) OR 'perm_admin_level' = ANY(v_perms) OR 'perm_menu_print_labels' = ANY(v_perms)) THEN
       v_has_perm := TRUE;
     END IF;
   END IF;
@@ -1205,8 +1213,8 @@ BEGIN
     LIMIT 1;
   END IF;
 
-  IF v_caller_role IS NULL OR v_caller_role NOT IN (0, 1, 5) THEN
-    RAISE EXCEPTION 'Accès refusé : le diagnostic d''installation est réservé aux rôles 0, 1 et 5.'
+  IF v_caller_role IS NULL OR NOT (public.is_administrator() OR public.current_user_has_perm('perm_diagnostic')) THEN
+    RAISE EXCEPTION 'Accès refusé : le diagnostic d''installation requiert perm_diagnostic ou perm_admin_level.'
       USING ERRCODE = '42501';
   END IF;
 

@@ -1758,7 +1758,8 @@ export async function resolveServerMailConfig(
 
 export const VALID_MAIL_KINDS = ['transactional', 'report', 'order', 'alert', 'test'] as const;
 export type MailLogKind = (typeof VALID_MAIL_KINDS)[number];
-export const MAIL_ADMIN_ROLE_IDS = [0, 1, 5, 8] as const;
+// v5.28.0 : seul le super admin reste reconnu par son numéro ; les autres passent par les permissions.
+export const MAIL_ADMIN_ROLE_IDS = [0] as const;
 
 export function normalizeMailKind(rawKind: unknown, isTest = false): MailLogKind {
   if (isTest) return 'test';
@@ -1924,7 +1925,9 @@ export function createSendReportEmailHandler(deps: SendReportEmailDeps = {}) {
         hasUniversal ||
         (MAIL_ADMIN_ROLE_IDS as readonly number[]).includes(callerRoleId) ||
         callerPerms.includes('perm_config_email') ||
-        callerPerms.includes('perm_config_db');
+        callerPerms.includes('perm_config_db') ||
+        callerPerms.includes('perm_mail_admin') ||
+        callerPerms.includes('perm_admin_level');
 
       const hasPermission =
         isAdminCaller ||
