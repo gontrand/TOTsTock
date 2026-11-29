@@ -23,17 +23,13 @@ describe('v5.27.4 — économie de données, batterie et mémoire', () => {
   it('le poste d’impression PC continue de relever ses travaux (pas de pause en arrière-plan)', () => {
     expect(read('src/desktop/pages/DesktopPrintStationPage.tsx')).toContain('setInterval(refreshStationAndJobs, 8000)');
   });
-  it('les pages PC lourdes et les fenêtres d’administration sont chargées à la demande', () => {
-    const ws = read('src/desktop/DesktopWorkspace.tsx');
-    for (const n of ['Audit', 'AuditLog', 'Movements', 'Orders', 'Preparation', 'Reports', 'Settings']) {
-      expect(ws).toContain(`const Desktop${n}Page = lazyNamed(`);
+  it('pas de chargement différé des écrans : le découpage du paquet faisait échouer la création des clients Supabase', () => {
+    for (const f of ['src/App.tsx', 'src/desktop/DesktopWorkspace.tsx', 'src/desktop/DesktopShell.tsx', 'src/components/PlusMenuView.tsx']) {
+      const src = read(f);
+      expect(src).not.toContain('lazyNamed');
+      expect(src).not.toContain('lazyModal');
+      expect(src).not.toContain('React.lazy');
     }
-    const app = read('src/App.tsx');
-    for (const m of ['DocumentationModal', 'CompanySetupModal', 'UsersRolesModal', 'DepotsModal']) {
-      expect(app).toContain(`const ${m} = lazyModal(`);
-    }
-    expect(read('src/desktop/DesktopShell.tsx')).toContain('<React.Suspense');
-    expect(read('src/utils/lazyNamed.ts')).toContain('loadWithRetry');
   });
   it('le scanner et la caméra restent chargés d’emblée', () => {
     const app = read('src/App.tsx');

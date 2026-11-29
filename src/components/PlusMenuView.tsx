@@ -1,3 +1,4 @@
+import { DesktopAuditLogPage } from '../desktop/pages/DesktopAuditLogPage';
 import React, { useState, useMemo } from 'react';
 import { tr } from '../i18n/dutchTranslator';
 import { useApp } from '../context/AppContext';
@@ -44,7 +45,6 @@ import {
   ShieldAlert,
 } from 'lucide-react';
 import { APP_VERSION } from '../appVersion';
-import { lazyModal } from '../utils/lazyNamed';
 import { canUserAccessScannerMode } from '../services/orderPickingLogic';
 import { getTargetedOrderNotificationsForUser } from '../services/notificationService';
 import { SUPPORTED_CURRENCIES } from '../utils/crypto';
@@ -61,7 +61,6 @@ import {
   triggerSoundTest,
   hapticFeedback,
 } from '../utils/haptics';
-const DesktopAuditLogPage = lazyModal(() => import('../desktop/pages/DesktopAuditLogPage'), 'DesktopAuditLogPage');
 
 export const PlusMenuView: React.FC = () => {
   const {

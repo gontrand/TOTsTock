@@ -1,3 +1,13 @@
+import { CategoriesModal } from './components/CategoriesModal';
+import { DepartmentsProjectsModal } from './components/DepartmentsProjectsModal';
+import { DepotsModal } from './components/DepotsModal';
+import { DiagnosticModal } from './components/DiagnosticModal';
+import { QrConfigGenModal } from './components/QrConfigGenModal';
+import { SmtpSettingsModal } from './components/SmtpSettingsModal';
+import { EmailReportsModal } from './components/EmailReportsModal';
+import { UsersRolesModal } from './components/UsersRolesModal';
+import { CompanySetupModal } from './components/CompanySetupModal';
+import { DocumentationModal } from './components/DocumentationModal';
 import React, { useEffect, useState } from 'react';
 import { setupGlobalHapticFeedback } from './utils/haptics';
 import { X, AlertTriangle, Download, RefreshCw, Database, ShieldAlert } from 'lucide-react';
@@ -51,19 +61,7 @@ import { DesktopWorkspace } from './desktop/DesktopWorkspace';
 import { UnsavedChangesModal } from './components/UnsavedChangesModal';
 import { StockTransferModal } from './components/StockTransferModal';
 import { TransfersValidationPanel } from './components/TransfersValidationPanel';
-import { lazyModal } from './utils/lazyNamed';
 
-// Fenêtres d'administration chargées à la demande (démarrage plus léger, moins de mémoire)
-const DocumentationModal = lazyModal(() => import('./components/DocumentationModal'), 'DocumentationModal');
-const CompanySetupModal = lazyModal(() => import('./components/CompanySetupModal'), 'CompanySetupModal');
-const UsersRolesModal = lazyModal(() => import('./components/UsersRolesModal'), 'UsersRolesModal');
-const EmailReportsModal = lazyModal(() => import('./components/EmailReportsModal'), 'EmailReportsModal');
-const SmtpSettingsModal = lazyModal(() => import('./components/SmtpSettingsModal'), 'SmtpSettingsModal');
-const QrConfigGenModal = lazyModal(() => import('./components/QrConfigGenModal'), 'QrConfigGenModal');
-const DiagnosticModal = lazyModal(() => import('./components/DiagnosticModal'), 'DiagnosticModal');
-const DepotsModal = lazyModal(() => import('./components/DepotsModal'), 'DepotsModal');
-const DepartmentsProjectsModal = lazyModal(() => import('./components/DepartmentsProjectsModal'), 'DepartmentsProjectsModal');
-const CategoriesModal = lazyModal(() => import('./components/CategoriesModal'), 'CategoriesModal');
 
 const MainLayout: React.FC = () => {
   const desktopInlinePanelActive = useDesktopInlinePanelActive();

@@ -698,6 +698,10 @@ const AppContext = createContext<AppContextType | undefined>(undefined);
 
 const LOCAL_PREFIX = 'tot_inv_';
 
+// Mot de passe du compte démo (mode local) : identique à celui du bouton « Démo Rapide Admin » de la fenêtre de connexion.
+const LOCAL_DEMO_ADMIN_PASSWORD =
+  (import.meta.env.VITE_BOOTSTRAP_ADMIN_PASSWORD as string | undefined)?.trim() || 'admin1234';
+
 const REALTIME_IGNORED_TABLES: ReadonlySet<string> = new Set<string>([
   TABLES.auditLogs,
   TABLES.loginLogs,
@@ -4079,6 +4083,34 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         });
 
         return { success: true, user: activeProfile };
+      }
+
+      // Compte démo en mode local : uniquement sans base Supabase liée (jamais avec une base reliée, où le compte
+      // d'amorçage reste soumis à la règle « aucun vrai administrateur »). Permet d'essayer l'application hors ligne.
+      if (
+        !getClientSupabase(supabaseUrl, supabaseKey) &&
+        cleanInput === 'admin@tot-stock.app' &&
+        passwordOrPin === LOCAL_DEMO_ADMIN_PASSWORD
+      ) {
+        const demoAdmin =
+          users.find((x) => Number(x.id) === 0) ||
+          ({
+            id: 0,
+            name: 'Super Administrateur',
+            trigram: 'ADM',
+            role_id: 0,
+            email: 'admin@tot-stock.app',
+            department: 'Direction',
+            allowed_depots: ['ALL'],
+            is_blocked: false,
+            must_change_pin: false,
+          } as User);
+        localStorage.setItem('tot_last_login_email', 'admin@tot-stock.app');
+        localStorage.setItem(`${LOCAL_PREFIX}current_user`, JSON.stringify(demoAdmin));
+        setCurrentUser(demoAdmin);
+        setLoginModalOpen(false);
+        setActiveTab('home');
+        return { success: true, user: demoAdmin };
       }
 
       // Offline demo fallback if no Supabase configured

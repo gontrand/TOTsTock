@@ -19,6 +19,54 @@ export interface ChangelogEntry {
  */
 export const RECENT_CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: '5.27.8',
+    schemaVersion: '2.10.0',
+    date: '2026-11-29',
+    title: {
+      fr: 'Compte démo utilisable en mode local',
+      en: 'Demo account usable in local mode',
+      nl: 'Demo-account bruikbaar in lokale modus',
+    },
+    highlights: {
+      fr: [
+        'Le bouton « Démo Rapide Admin » connecte désormais aussi sans base Supabase (mode local hors ligne) pour essayer l’application.',
+        'Avec une base Supabase liée, rien ne change : le compte d’amorçage n’est accepté que s’il n’existe aucun vrai administrateur.',
+      ],
+      en: [
+        'The « Quick Admin Demo » button now also signs in without a Supabase database (offline local mode) so you can try the app.',
+        'With a linked Supabase database nothing changes: the bootstrap account is accepted only if no real administrator exists.',
+      ],
+      nl: [
+        'De knop « Snelle Admin-demo » meldt nu ook aan zonder Supabase-database (offline lokale modus) om de app uit te proberen.',
+        'Met een gekoppelde Supabase-database verandert niets: het bootstrap-account wordt alleen aanvaard als er geen echte beheerder bestaat.',
+      ],
+    },
+  },
+  {
+    version: '5.27.7',
+    schemaVersion: '2.10.0',
+    date: '2026-11-29',
+    title: {
+      fr: 'Correctif : « Cannot read properties of undefined (auth-token) » à la connexion Supabase',
+      en: 'Fix: « Cannot read properties of undefined (auth-token) » on Supabase connection',
+      nl: 'Fix: « Cannot read properties of undefined (auth-token) » bij Supabase-verbinding',
+    },
+    highlights: {
+      fr: [
+        'Retour au chargement classique des écrans (le chargement différé introduit en 5.27.4 empêchait de créer le client Supabase : démarrage en erreur, test de connexion en échec).',
+        'Les autres économies de données et de batterie de la 5.27.4 sont conservées (compte à rebours isolé, pauses en arrière-plan, temps réel filtré, logo allégé).',
+      ],
+      en: [
+        'Back to classic screen loading (the lazy loading introduced in 5.27.4 prevented creating the Supabase client: startup error, failing connection test).',
+        'The other data and battery savings from 5.27.4 are kept (isolated countdown, background pauses, filtered realtime, lighter logo).',
+      ],
+      nl: [
+        'Terug naar klassiek laden van schermen (het uitgestelde laden uit 5.27.4 verhinderde het aanmaken van de Supabase-client: opstartfout, mislukte verbindingstest).',
+        'De overige data- en batterijbesparingen van 5.27.4 blijven behouden (afgezonderde afteller, pauzes op de achtergrond, gefilterde realtime, lichter logo).',
+      ],
+    },
+  },
+  {
     version: '5.27.6',
     schemaVersion: '2.10.0',
     date: '2026-11-29',
