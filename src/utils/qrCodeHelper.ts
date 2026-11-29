@@ -422,6 +422,35 @@ export function stopAllCameras(): number {
   return stoppedTracksCount;
 }
 
+const REAR_DEVICE_KEY = 'tot.camera.rearDeviceId.v1';
+
+function readRememberedRearDeviceId(): string | null {
+  try {
+    return (typeof localStorage !== 'undefined' && localStorage.getItem(REAR_DEVICE_KEY)) || null;
+  } catch {
+    return null;
+  }
+}
+
+function forgetRememberedRearDeviceId(): void {
+  try {
+    if (typeof localStorage !== 'undefined') localStorage.removeItem(REAR_DEVICE_KEY);
+  } catch {
+    // ignoré
+  }
+}
+
+function rememberRearDevice(stream: MediaStream | null | undefined): void {
+  try {
+    const id = stream?.getVideoTracks?.()[0]?.getSettings?.().deviceId;
+    if (id && !isFrontFacingStream(stream) && typeof localStorage !== 'undefined') {
+      localStorage.setItem(REAR_DEVICE_KEY, id);
+    }
+  } catch {
+    // ignoré
+  }
+}
+
 function isStreamLive(stream: MediaStream | null): stream is MediaStream {
   if (!stream) return false;
   const tracks = typeof stream.getVideoTracks === 'function' ? stream.getVideoTracks() : [];
@@ -491,16 +520,45 @@ export function stopSmartphoneCameraStream(
  * so mobile browsers (iOS Safari, Android Chrome, Samsung Internet, Capacitor WebView)
  * execute `navigator.mediaDevices.getUserMedia` with active transient user activation.
  */
+// La caméra ne doit jamais rester ouverte quand l'application quitte l'écran (fermeture de l'onglet / de la vue)
+if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+  window.addEventListener('pagehide', () => {
+    try {
+      stopAllCameras();
+    } catch {
+      // ignoré
+    }
+  });
+}
+
+let prewarmClaimed = true;
+let prewarmReleaseTimer: ReturnType<typeof setTimeout> | null = null;
+const PREWARM_UNCLAIMED_RELEASE_MS = 5000;
+
 export function prewarmSmartphoneCameraStream(): void {
   prewarmedTimestamp = Date.now();
-  openSmartphoneCameraStream().catch(() => {});
+  prewarmClaimed = false;
+  if (prewarmReleaseTimer) clearTimeout(prewarmReleaseTimer);
+  openSmartphoneCameraStream(undefined, true).catch(() => {});
+  // Caméra préchauffée mais jamais utilisée (écran fermé entre-temps) : on la libère, le voyant doit s'éteindre.
+  prewarmReleaseTimer = setTimeout(() => {
+    prewarmReleaseTimer = null;
+    if (!prewarmClaimed) {
+      stopSmartphoneCameraStream(null, true);
+    }
+  }, PREWARM_UNCLAIMED_RELEASE_MS);
 }
 
 /**
  * Progressive smartphone camera stream opener with singleton concurrency protection,
  * multi-constraint fallback, and Android permission warm-up retry.
  */
-export async function openSmartphoneCameraStream(preferredDeviceId?: string): Promise<MediaStream> {
+export async function openSmartphoneCameraStream(
+  preferredDeviceId?: string,
+  fromPrewarm: boolean = false
+): Promise<MediaStream> {
+  // Un écran réel demande la caméra : le préchauffage est « réclamé », on ne le libère plus
+  if (!fromPrewarm) prewarmClaimed = true;
   if (typeof navigator === 'undefined' || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
     throw new Error('CAMERA_API_UNAVAILABLE');
   }
@@ -525,6 +583,29 @@ export async function openSmartphoneCameraStream(preferredDeviceId?: string): Pr
       currentActiveStream = null;
       // Laisse le matériel libérer l'ancienne caméra avant d'en ouvrir une autre (changement d'objectif)
       await new Promise((r) => setTimeout(r, 100));
+    }
+
+    // Démarrage rapide : la caméra arrière trouvée la dernière fois est rouverte directement (1 seul appel système)
+    if (!preferredDeviceId) {
+      const cachedId = readRememberedRearDeviceId();
+      if (cachedId) {
+        try {
+          const quick = await navigator.mediaDevices.getUserMedia({
+            audio: false,
+            video: { deviceId: { exact: cachedId }, width: { ideal: 1280 }, height: { ideal: 720 } },
+          });
+          if (isStreamLive(quick) && !isFrontFacingStream(quick)) {
+            currentActiveStream = quick;
+            registerCameraStream(quick);
+            void optimizeCameraFocus(quick);
+            return quick;
+          }
+          quick.getTracks().forEach((t) => t.stop());
+        } catch {
+          // périphérique changé / indisponible : on oublie et on repart sur la détection complète
+        }
+        forgetRememberedRearDeviceId();
+      }
     }
 
     const constraintCandidates: MediaStreamConstraints[] = [];
@@ -592,8 +673,9 @@ export async function openSmartphoneCameraStream(preferredDeviceId?: string): Pr
             sawFront = true;
             frontDeviceId = stream.getVideoTracks()[0]?.getSettings?.().deviceId || frontDeviceId;
             stream.getTracks().forEach((t) => t.stop());
-            await new Promise((r) => setTimeout(r, 120));
-            continue;
+            // facingMode est ignoré par ce navigateur : inutile d'essayer les autres variantes, on passe
+            // directement à la recherche explicite d'une caméra arrière par deviceId.
+            break;
           }
           currentActiveStream = stream;
           registerCameraStream(stream);
@@ -701,7 +783,10 @@ export async function openSmartphoneCameraStream(preferredDeviceId?: string): Pr
     throw lastError || new Error('CAMERA_STREAM_FAILED');
   };
 
-  const promise = acquire().finally(() => {
+  const promise = acquire().then((st) => {
+    rememberRearDevice(st);
+    return st;
+  }).finally(() => {
     if (inFlightCameraPromise === promise) {
       inFlightCameraPromise = null;
     }

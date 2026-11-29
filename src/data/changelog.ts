@@ -19,6 +19,60 @@ export interface ChangelogEntry {
  */
 export const RECENT_CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: '5.27.0',
+    schemaVersion: '2.10.0',
+    date: '2026-11-29',
+    title: {
+      fr: 'Caméra plus rapide, tablette optimisée, animation de connexion',
+      en: 'Faster camera, tablet optimisation, login animation',
+      nl: 'Snellere camera, tabletoptimalisatie, aanmeldanimatie',
+    },
+    highlights: {
+      fr: [
+        'Démarrage de la caméra accéléré : la caméra arrière trouvée est mémorisée et rouverte en un seul appel ; plus d\'essais en cascade quand le système ignore la demande de caméra arrière.',
+        'La caméra est libérée dès qu\'elle n\'est plus utilisée : un préchauffage non consommé est fermé après 5 s, et à la fermeture de la page.',
+        'Tablettes : l\'application utilise toute la largeur (menu du bas, contenu, liste des articles sur 2 à 3 colonnes).',
+        'Écran de connexion bureau : animation d\'un tapis roulant avec cartons (entrée, transfert, commande, retrait).',
+      ],
+      en: [
+        'Faster camera start: the rear camera found is remembered and reopened in a single call; no more cascading attempts when the system ignores the rear camera request.',
+        'The camera is released as soon as it is no longer used: an unused warm-up is closed after 5 s, and when the page is closed.',
+        'Tablets: the app uses the full width (bottom menu, content, item list on 2 to 3 columns).',
+        'Desktop login screen: conveyor belt animation with cardboard boxes (in, transfer, order, pick-up).',
+      ],
+      nl: [
+        'Snellere camerastart: de gevonden achtercamera wordt onthouden en met één oproep heropend; geen opeenvolgende pogingen meer als het systeem het verzoek om de achtercamera negeert.',
+        'De camera wordt vrijgegeven zodra ze niet meer gebruikt wordt: een ongebruikte voorverwarming wordt na 5 s gesloten, en bij het sluiten van de pagina.',
+        'Tablets: de app gebruikt de volledige breedte (onderste menu, inhoud, artikellijst in 2 tot 3 kolommen).',
+        'Desktop-aanmeldscherm: transportbandanimatie met kartonnen dozen (ingang, overdracht, bestelling, afhaling).',
+      ],
+    },
+  },
+  {
+    version: '5.26.1',
+    schemaVersion: '2.10.0',
+    date: '2026-11-29',
+    title: {
+      fr: 'Version bureau : nouvel écran de connexion pleine largeur',
+      en: 'Desktop version: new full-width login screen',
+      nl: 'Desktopversie: nieuw aanmeldscherm op volledige breedte',
+    },
+    highlights: {
+      fr: [
+        'Sur grand écran, la connexion n\'est plus enfermée dans un cadre de téléphone : panneau de présentation à gauche, carte de connexion à droite.',
+        'Même fonctionnement qu\'avant (Se connecter, Liaison / Changer d\'entreprise), en français, anglais et néerlandais.',
+      ],
+      en: [
+        'On large screens, sign-in is no longer locked in a phone-sized frame: presentation panel on the left, sign-in card on the right.',
+        'Same behaviour as before (Sign in, Link / Change company), in French, English and Dutch.',
+      ],
+      nl: [
+        'Op grote schermen zit het aanmelden niet meer opgesloten in een telefoonframe: presentatiepaneel links, aanmeldkaart rechts.',
+        'Zelfde werking als voorheen (Aanmelden, Koppelen / Bedrijf wijzigen), in het Frans, Engels en Nederlands.',
+      ],
+    },
+  },
+  {
     version: '5.26.0',
     schemaVersion: '2.10.0',
     date: '2026-11-29',

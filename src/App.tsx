@@ -54,6 +54,7 @@ import { MaterialOrdersModal } from './components/MaterialOrdersModal';
 import { OrdersPreparationModal } from './components/OrdersPreparationModal';
 import { ScannerPickingMode } from './components/ScannerPickingMode';
 import { LoginWelcomeScreen } from './components/LoginWelcomeScreen';
+import { DesktopLoginScreen } from './components/DesktopLoginScreen';
 import { useLayoutMode } from './hooks/useLayoutMode';
 import { DesktopWorkspace } from './desktop/DesktopWorkspace';
 import { UnsavedChangesModal } from './components/UnsavedChangesModal';
@@ -221,12 +222,25 @@ const MainLayout: React.FC = () => {
     );
   }
 
+  // Bureau, non connecté : écran de connexion pleine largeur (au lieu du cadre téléphone de 480 px)
+  if (layoutMode === 'desktop' && !currentUser && !isBlockedByCompat) {
+    return (
+      <>
+        <DesktopLoginScreen />
+        {loginModalOpen && <LoginModal />}
+        {companySetupModalOpen && <CompanySetupModal />}
+        {appInfoModalOpen && <AppInfoModal />}
+        {releaseNotesModalOpen && <ReleaseNotesModal />}
+      </>
+    );
+  }
+
   return (
     <div className="min-h-screen w-full max-w-full bg-slate-200/80 dark:bg-[#0b1120] flex justify-center items-center overflow-x-hidden overflow-y-hidden transition-colors duration-200">
       {/* Mobile-first centered application container */}
       <div
         id="app-container"
-        className="w-full max-w-[480px] h-[100dvh] max-h-[100dvh] bg-[#f8fafc] dark:bg-[#0f172a] text-slate-900 dark:text-slate-100 flex flex-col relative overflow-x-hidden overflow-y-hidden shadow-2xl sm:rounded-2xl border-x border-slate-300/80 dark:border-slate-800/80 transition-colors duration-200"
+        className="w-full max-w-[480px] sm:max-w-none h-[100dvh] max-h-[100dvh] bg-[#f8fafc] dark:bg-[#0f172a] text-slate-900 dark:text-slate-100 flex flex-col relative overflow-x-hidden overflow-y-hidden shadow-2xl sm:rounded-2xl border-x border-slate-300/80 dark:border-slate-800/80 transition-colors duration-200"
       >
         {/* Top Header Bar */}
         <Header />
@@ -426,7 +440,7 @@ const MainLayout: React.FC = () => {
           <LoginWelcomeScreen />
         ) : (
           <>
-            <main className="flex-1 w-full max-w-full overflow-y-auto overflow-x-hidden px-3 pt-2 pb-[calc(76px+env(safe-area-inset-bottom,0px))] bg-[#f8fafc] dark:bg-[#0f172a] transition-colors duration-200 overscroll-contain">
+            <main className="flex-1 w-full max-w-full overflow-y-auto overflow-x-hidden px-3 sm:px-6 pt-2 pb-[calc(76px+env(safe-area-inset-bottom,0px))] bg-[#f8fafc] dark:bg-[#0f172a] transition-colors duration-200 overscroll-contain">
               {activeTab === 'home' && <DashboardView />}
               {activeTab === 'search' && <InventoryView />}
               {activeTab === 'movements' && <MovementsView />}

@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { openSmartphoneCameraStream, stopAllCameras } from '../utils/qrCodeHelper';
+import { openSmartphoneCameraStream, stopAllCameras, prewarmSmartphoneCameraStream, getActiveCameraStreamsCount } from '../utils/qrCodeHelper';
 
 // Simule une WebView qui IGNORE facingMode et renvoie toujours la caméra selfie,
 // sauf quand un deviceId précis est demandé.
@@ -20,6 +20,7 @@ describe('v5.25.0 — retour à la caméra arrière quand le navigateur ignore f
   const g: any = globalThis;
   let saved: any;
   beforeEach(() => {
+    try { (globalThis as any).localStorage?.removeItem('tot.camera.rearDeviceId.v1'); } catch {}
     saved = Object.getOwnPropertyDescriptor(g, 'navigator');
     const devices = [
       { kind: 'videoinput', deviceId: 'front1', label: 'camera 1, facing front' },
@@ -53,5 +54,34 @@ describe('v5.25.0 — retour à la caméra arrière quand le navigateur ignore f
       { kind: 'videoinput', deviceId: 'front1', label: 'camera 1, facing front' },
     ];
     await expect(openSmartphoneCameraStream()).rejects.toThrow('REAR_CAMERA_UNAVAILABLE');
+  });
+
+  it('mémorise la caméra arrière et la rouvre ensuite en un seul appel', async () => {
+    const calls: any[] = [];
+    const orig = g.navigator.mediaDevices.getUserMedia;
+    g.navigator.mediaDevices.getUserMedia = async (c: any) => { calls.push(c); return orig(c); };
+    const first = await openSmartphoneCameraStream();
+    expect(first.getVideoTracks()[0].getSettings().deviceId).toBe('back0');
+    stopAllCameras();
+    calls.length = 0;
+    const second = await openSmartphoneCameraStream();
+    expect(second.getVideoTracks()[0].getSettings().deviceId).toBe('back0');
+    expect(calls.length).toBe(1);
+    expect(calls[0].video.deviceId.exact).toBe('back0');
+  });
+
+  it('libère une caméra préchauffée qui n\'est jamais utilisée', async () => {
+    const realSetTimeout = g.setTimeout;
+    const timers: Array<() => void> = [];
+    g.setTimeout = ((fn: any, ms?: number) => { if (ms === 5000) { timers.push(fn); return 1 as any; } return realSetTimeout(fn, ms); }) as any;
+    try {
+      prewarmSmartphoneCameraStream();
+      await new Promise((r) => realSetTimeout(r, 50));
+      expect(getActiveCameraStreamsCount()).toBeGreaterThan(0);
+      timers.forEach((t) => t());
+      expect(getActiveCameraStreamsCount()).toBe(0);
+    } finally {
+      g.setTimeout = realSetTimeout;
+    }
   });
 });

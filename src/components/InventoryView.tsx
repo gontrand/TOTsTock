@@ -514,9 +514,9 @@ export const InventoryView: React.FC = () => {
       </div>
 
       {/* Product List */}
-      <div className="space-y-2">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2 items-start">
         {filteredProducts.length === 0 ? (
-          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-8 text-center text-slate-400">
+          <div className="sm:col-span-full bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-8 text-center text-slate-400">
             <Package className="w-10 h-10 mx-auto mb-2 opacity-40 text-orange-500 shrink-0" />
             <p className="text-sm font-semibold">{t('search_no_results')}</p>
             {hasClosedDepots && isLambdaUser && (

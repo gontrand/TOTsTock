@@ -6,12 +6,12 @@ import { APP_VERSION } from '../appVersion';
 import { BetaBadge, LegalTermsDialog } from './LegalTerms';
 import { BETA_CONTRACT_NAME, COPYRIGHT_HOLDER, COPYRIGHT_YEAR } from '../config/distribution';
 
-export const LoginWelcomeScreen: React.FC = () => {
+export const LoginWelcomeScreen: React.FC<{ embedded?: boolean }> = ({ embedded = false }) => {
   const { appLogoUrl, setLoginModalOpen, setCompanySetupModalOpen, t, language } = useApp();
   const [legalOpen, setLegalOpen] = useState(false);
 
   return (
-    <div className="flex-1 flex flex-col justify-between items-center px-4 py-8 pb-[max(env(safe-area-inset-bottom,0px),24px)] h-full min-h-[calc(100dvh-56px)] animate-fadeIn">
+    <div className={`flex-1 flex flex-col justify-between items-center px-4 py-8 pb-[max(env(safe-area-inset-bottom,0px),24px)] h-full ${embedded ? 'min-h-[560px]' : 'min-h-[calc(100dvh-56px)]'} animate-fadeIn`}>
       {/* Top / Center Branding */}
       <div className="flex-1 flex flex-col justify-center items-center text-center">
         <div className="w-36 h-36 max-w-[144px] rounded-3xl bg-white p-3 shadow-md border border-slate-200/90 mb-3 flex items-center justify-center transition-transform duration-300 hover:scale-105">
