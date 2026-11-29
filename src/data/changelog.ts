@@ -19,6 +19,30 @@ export interface ChangelogEntry {
  */
 export const RECENT_CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: '5.27.6',
+    schemaVersion: '2.10.0',
+    date: '2026-11-29',
+    title: {
+      fr: 'Correctif : erreur au démarrage de l’application bureau',
+      en: 'Fix: startup error in the desktop app',
+      nl: 'Fix: opstartfout in de desktop-app',
+    },
+    highlights: {
+      fr: [
+        'Corrige l’écran « TOT Stock — erreur au démarrage » (Cannot read properties of undefined … auth-token) : le client de la base Éditeur est désormais créé à la première utilisation et non au chargement du fichier.',
+        'Un test vérifie qu’aucun client Supabase n’est créé au niveau d’un module.',
+      ],
+      en: [
+        'Fixes the « TOT Stock — startup error » screen (Cannot read properties of undefined … auth-token): the publisher database client is now created on first use, not at file load.',
+        'A test checks that no Supabase client is created at module level.',
+      ],
+      nl: [
+        'Verhelpt het scherm « TOT Stock — opstartfout » (Cannot read properties of undefined … auth-token): de client van de uitgeversdatabase wordt nu bij eerste gebruik gemaakt, niet bij het laden van het bestand.',
+        'Een test controleert dat geen Supabase-client op moduleniveau wordt gemaakt.',
+      ],
+    },
+  },
+  {
     version: '5.27.5',
     schemaVersion: '2.10.0',
     date: '2026-11-29',

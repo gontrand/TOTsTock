@@ -4,7 +4,39 @@ import { TABLES } from '../constants/tables';
 export const MASTER_SUPABASE_URL = 'https://dsmempdbcfbixbopfctj.supabase.co';
 export const MASTER_SUPABASE_KEY = 'sb_publishable_fd5y08b4z8W25W7q4c7W1g_C8qljzbe';
 
-export const masterSupabase = createClient(MASTER_SUPABASE_URL, MASTER_SUPABASE_KEY);
+// Le client Éditeur est créé à la première utilisation, jamais à l'import du module : avec le chargement différé
+// des écrans, l'ordre d'évaluation des fichiers peut changer et une création au niveau du module plantait
+// au démarrage (« Cannot read properties of undefined (reading 'sb-…-auth-token') »).
+let masterClientInstance: SupabaseClient | null = null;
+export function getMasterSupabase(): SupabaseClient {
+  if (!masterClientInstance) {
+    masterClientInstance = createClient(MASTER_SUPABASE_URL, MASTER_SUPABASE_KEY);
+  }
+  return masterClientInstance;
+}
+
+export const masterSupabase: SupabaseClient = new Proxy({} as SupabaseClient, {
+  get(_target, prop) {
+    const client = getMasterSupabase() as any;
+    const value = client[prop];
+    return typeof value === 'function' ? value.bind(client) : value;
+  },
+  set(_target, prop, value) {
+    (getMasterSupabase() as any)[prop] = value;
+    return true;
+  },
+  has(_target, prop) {
+    return prop in (getMasterSupabase() as any);
+  },
+  defineProperty(_target, prop, descriptor) {
+    return Reflect.defineProperty(getMasterSupabase() as any, prop, descriptor);
+  },
+  getOwnPropertyDescriptor(_target, prop) {
+    const d = Reflect.getOwnPropertyDescriptor(getMasterSupabase() as any, prop);
+    if (d) d.configurable = true;
+    return d;
+  },
+});
 
 export const DEFAULT_LOGO_SVG = '/logo.png';
 
