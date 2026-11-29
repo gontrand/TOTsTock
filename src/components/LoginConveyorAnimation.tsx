@@ -4,8 +4,8 @@ import { tr } from '../i18n/dutchTranslator';
 
 /**
  * Animation décorative de l'écran de connexion bureau : un tapis roulant sur lequel défilent des cartons
- * (entrée, transfert, commande, retrait). CSS pur, aucune donnée réelle, figée si l'utilisateur
- * demande de réduire les animations.
+ * (entrée, transfert, commande, retrait). CSS pur, aucune donnée réelle, ne garde que son défilement lent si l'utilisateur
+ * demande de réduire les animations (le rebond est coupé).
  */
 const CSS = `
 .tot-cv{position:relative;width:100%;max-width:560px;height:210px;border-radius:20px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);overflow:hidden}
@@ -23,7 +23,8 @@ const CSS = `
 @keyframes tot-cv-belt{to{background-position:28px 0}}
 @keyframes tot-cv-run{from{left:-10%}to{left:110%}}
 @keyframes tot-cv-bob{to{transform:translateY(-2px)}}
-@media (prefers-reduced-motion:reduce){.tot-cv-belt,.tot-cv-pk,.tot-cv-box{animation:none}.tot-cv-pk{left:12%}.tot-cv-p2{left:37%}.tot-cv-p3{left:62%}.tot-cv-p4{left:87%}}
+/* v5.28.1 : animation décorative lente — seul le petit rebond des cartons est coupé si l'OS demande moins d'animations (Windows « Afficher les animations » désactivé figeait tout) */
+@media (prefers-reduced-motion:reduce){.tot-cv-box{animation:none}}
 `;
 
 const CardboardBox: React.FC = () => (

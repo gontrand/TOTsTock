@@ -19,6 +19,30 @@ export interface ChangelogEntry {
  */
 export const RECENT_CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: '5.28.1',
+    schemaVersion: '2.10.0',
+    date: '2026-11-29',
+    title: {
+      fr: 'Animation de connexion visible sous Windows',
+      en: 'Login animation visible on Windows',
+      nl: 'Aanmeldanimatie zichtbaar op Windows',
+    },
+    highlights: {
+      fr: [
+        'L’animation du tapis roulant de l’écran de connexion n’est plus figée quand Windows désactive « Afficher les animations » : seul le petit rebond des cartons est coupé, le défilement lent reste actif.',
+        'Correction du test d’identité entre supabase-client/15 et scripts/15 (CI).',
+      ],
+      en: [
+        'The login conveyor animation is no longer frozen when Windows has « Show animations » turned off: only the small box bounce is cut, the slow scrolling stays active.',
+        'Fixed the identity test between supabase-client/15 and scripts/15 (CI).',
+      ],
+      nl: [
+        'De loopbandanimatie op het aanmeldscherm staat niet meer stil wanneer Windows « Animaties weergeven » uitschakelt: enkel het kleine botsen van de dozen valt weg, het trage scrollen blijft actief.',
+        'Identiteitstest tussen supabase-client/15 en scripts/15 hersteld (CI).',
+      ],
+    },
+  },
+  {
     version: '5.28.0',
     schemaVersion: '2.10.0',
     date: '2026-11-29',
