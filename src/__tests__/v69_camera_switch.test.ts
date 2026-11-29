@@ -23,3 +23,14 @@ describe('v5.24.8 — changement de caméra', () => {
     expect(read('src/components/ScannerModal.tsx')).toContain('const base = activeIdx >= 0 ? activeIdx : selectedDeviceIndex;');
   });
 });
+
+describe('v5.25.0 — caméras arrière uniquement', () => {
+  it('la caméra selfie est bloquée et le bouton de bascule selfie supprimé', () => {
+    const helper = read('src/utils/qrCodeHelper.ts');
+    expect(helper).toContain("const wantedFacing = 'environment'");
+    expect(helper).toContain('REAR_CAMERA_UNAVAILABLE');
+    const modal = read('src/components/ScannerModal.tsx');
+    expect(modal).not.toContain('handleToggleFacing');
+    expect(modal).toContain('!isFrontCameraLabel(d.label)');
+  });
+});

@@ -76,6 +76,8 @@ export const ScannerModal: React.FC = () => {
   const [cameraError, setCameraError] = useState<string | null>(null);
   const [cameraErrorDetail, setCameraErrorDetail] = useState<string | null>(null);
   const [isStartingCamera, setIsStartingCamera] = useState<boolean>(false);
+  // Quel bouton a lancé le (re)démarrage : seul celui-ci s'anime
+  const [cameraBusyBy, setCameraBusyBy] = useState<'switch' | 'lens' | 'refresh' | null>(null);
   const [videoDevices, setVideoDevices] = useState<MediaDeviceInfo[]>([]);
   const [selectedDeviceIndex, setSelectedDeviceIndex] = useState<number>(0);
   const [manualCode, setManualCode] = useState('');
@@ -409,10 +411,9 @@ export const ScannerModal: React.FC = () => {
           navigator.mediaDevices
             .enumerateDevices()
             .then((devices) => {
-              // Caméras arrière d'abord, frontale (selfie) en dernier : le bouton fait tourner sur toutes
-              const all = devices.filter((d) => d.kind === 'videoinput' && d.deviceId);
-              const vDevs = [...all].sort(
-                (a, b) => Number(isFrontCameraLabel(a.label)) - Number(isFrontCameraLabel(b.label))
+              // Caméras ARRIÈRE uniquement : la caméra selfie est bloquée
+              const vDevs = devices.filter(
+                (d) => d.kind === 'videoinput' && d.deviceId && !isFrontCameraLabel(d.label)
               );
               if (vDevs.length > 1) {
                 setVideoDevices(vDevs);
@@ -487,7 +488,15 @@ export const ScannerModal: React.FC = () => {
           return;
         }
         console.warn('Camera stream error:', err);
-        setCameraError(t('scan_camera_error'));
+        setCameraError(
+          err?.message === 'REAR_CAMERA_UNAVAILABLE'
+            ? tr(
+                language,
+                'Aucune caméra arrière disponible : la caméra selfie est bloquée. Utilisez la saisie manuelle.',
+                'No rear camera available: the selfie camera is blocked. Use manual entry.'
+              )
+            : t('scan_camera_error')
+        );
         const errInfo = err?.name ? `${err.name}${err.message ? ': ' + err.message : ''}` : String(err || '');
         if (errInfo) {
           setCameraErrorDetail(errInfo);
@@ -495,6 +504,7 @@ export const ScannerModal: React.FC = () => {
       } finally {
         if (sessionId === cameraSessionIdRef.current) {
           setIsStartingCamera(false);
+          setCameraBusyBy(null);
         }
       }
     },
@@ -511,6 +521,7 @@ export const ScannerModal: React.FC = () => {
     const base = activeIdx >= 0 ? activeIdx : selectedDeviceIndex;
     const nextIdx = (base + 1) % videoDevices.length;
     setSelectedDeviceIndex(nextIdx);
+    setCameraBusyBy('lens');
     startCamera(videoDevices[nextIdx].deviceId);
   };
 
@@ -619,19 +630,22 @@ export const ScannerModal: React.FC = () => {
               <button
                 type="button"
                 onClick={handleSwitchCameraLens}
-                title={tr(language, 'Changer de capteur caméra', 'Switch camera lens')}
+                title={tr(language, 'Changer d\'objectif (caméras arrière)', 'Switch rear camera lens')}
                 className="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-orange-500 transition cursor-pointer"
               >
-                <SwitchCamera className="w-3.5 h-3.5" />
+                <SwitchCamera className={`w-3.5 h-3.5 ${isStartingCamera && cameraBusyBy === 'lens' ? 'animate-pulse text-orange-500' : ''}`} />
               </button>
             )}
             <button
               type="button"
-              onClick={() => startCamera()}
+              onClick={() => {
+                setCameraBusyBy('refresh');
+                startCamera();
+              }}
               title={tr(language, 'Relancer la caméra', 'Restart camera')}
               className="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-orange-500 transition cursor-pointer"
             >
-              <RefreshCw className={`w-3.5 h-3.5 ${isStartingCamera ? 'animate-spin text-orange-500' : ''}`} />
+              <RefreshCw className={`w-3.5 h-3.5 ${isStartingCamera && cameraBusyBy === 'refresh' ? 'animate-spin text-orange-500' : ''}`} />
             </button>
             <button
               type="button"

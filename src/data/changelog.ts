@@ -19,6 +19,105 @@ export interface ChangelogEntry {
  */
 export const RECENT_CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: '5.25.0',
+    schemaVersion: '2.10.0',
+    date: '2026-11-29',
+    title: {
+      fr: 'Scan : caméras arrière uniquement, caméra selfie bloquée',
+      en: 'Scanning: rear cameras only, selfie camera blocked',
+      nl: 'Scannen: enkel achtercamera\'s, selfiecamera geblokkeerd',
+    },
+    highlights: {
+      fr: [
+        'Tous les scanners n\'utilisent plus que les caméras arrière : un flux selfie est systématiquement refusé et remplacé par une caméra arrière.',
+        'Le bouton de bascule selfie est supprimé ; le bouton de changement d\'objectif ne fait défiler que les caméras arrière.',
+        'Si le téléphone n\'a aucune caméra arrière accessible, un message clair propose la saisie manuelle.',
+      ],
+      en: [
+        'All scanners now use rear cameras only: a selfie stream is always rejected and replaced by a rear camera.',
+        'The selfie toggle is removed; the lens switch button only cycles through rear cameras.',
+        'If the phone has no accessible rear camera, a clear message suggests manual entry.',
+      ],
+      nl: [
+        'Alle scanners gebruiken enkel nog achtercamera\'s: een selfiestream wordt altijd geweigerd en vervangen door een achtercamera.',
+        'De selfie-wisselknop is verwijderd; de lenswisselknop doorloopt enkel achtercamera\'s.',
+        'Als de telefoon geen toegankelijke achtercamera heeft, stelt een duidelijke melding handmatige invoer voor.',
+      ],
+    },
+  },
+  {
+    version: '5.24.11',
+    schemaVersion: '2.10.0',
+    date: '2026-11-29',
+    title: {
+      fr: 'Scanner : le bon bouton s\'anime',
+      en: 'Scanner: the right button animates',
+      nl: 'Scanner: de juiste knop animeert',
+    },
+    highlights: {
+      fr: [
+        'Le bouton de changement de caméra s\'anime désormais lui-même ; seul « Relancer la caméra » fait tourner sa flèche de synchronisation.',
+        'Le bouton de changement d\'objectif a sa propre icône, distincte de la bascule arrière / selfie.',
+      ],
+      en: [
+        'The camera switch button now animates itself; only "Restart camera" spins its sync arrow.',
+        'The lens switch button has its own icon, distinct from the rear / selfie toggle.',
+      ],
+      nl: [
+        'De camerawisselknop animeert nu zelf; alleen "Camera herstarten" laat zijn synchronisatiepijl draaien.',
+        'De lenswisselknop heeft een eigen icoon, los van de wissel achter / selfie.',
+      ],
+    },
+  },
+  {
+    version: '5.24.10',
+    schemaVersion: '2.10.0',
+    date: '2026-11-29',
+    title: {
+      fr: 'Scan : la caméra arrière est retrouvée même si le système ne renvoie que le selfie',
+      en: 'Scanning: rear camera recovered even when the system only returns the selfie camera',
+      nl: 'Scannen: achtercamera wordt teruggevonden, ook als het systeem enkel de selfiecamera geeft',
+    },
+    highlights: {
+      fr: [
+        'Si la WebView ou le navigateur ignore la demande « caméra arrière » et renvoie le selfie, l\'application liste les caméras et ouvre explicitement une caméra arrière.',
+        'Un flux selfie n\'est plus jamais réutilisé comme caméra par défaut ; en dernier recours seulement, la caméra par défaut est conservée plutôt que d\'afficher une erreur.',
+      ],
+      en: [
+        'If the WebView or browser ignores the "rear camera" request and returns the selfie camera, the app lists the cameras and explicitly opens a rear one.',
+        'A selfie stream is never reused as the default camera again; only as a last resort is the default camera kept instead of showing an error.',
+      ],
+      nl: [
+        'Als de WebView of browser het verzoek om de achtercamera negeert en de selfiecamera geeft, toont de app de camera\'s en opent expliciet een achtercamera.',
+        'Een selfiestream wordt nooit meer als standaardcamera hergebruikt; enkel als laatste redmiddel blijft de standaardcamera in plaats van een foutmelding.',
+      ],
+    },
+  },
+  {
+    version: '5.24.9',
+    schemaVersion: '2.10.0',
+    date: '2026-11-29',
+    title: {
+      fr: 'Scan : bouton arrière / selfie fiable',
+      en: 'Scanning: reliable rear / selfie button',
+      nl: 'Scannen: betrouwbare knop achter / selfie',
+    },
+    highlights: {
+      fr: [
+        'Nouveau bouton de bascule caméra arrière ↔ selfie dans le scanner, indépendant de la liste des capteurs du téléphone.',
+        'La caméra arrière est demandée en mode strict (« exact ») à chaque ouverture : le navigateur ne choisit plus la caméra selfie à notre place.',
+      ],
+      en: [
+        'New rear ↔ selfie camera toggle in the scanner, independent of the phone\'s sensor list.',
+        'The rear camera is requested in strict ("exact") mode on every open: the browser no longer picks the selfie camera for us.',
+      ],
+      nl: [
+        'Nieuwe wisselknop achtercamera ↔ selfie in de scanner, los van de sensorlijst van de telefoon.',
+        'De achtercamera wordt bij elke opening strikt ("exact") gevraagd: de browser kiest niet meer zelf de selfiecamera.',
+      ],
+    },
+  },
+  {
     version: '5.24.8',
     schemaVersion: '2.10.0',
     date: '2026-11-29',

@@ -12,8 +12,8 @@ const read = (rel: string) => fs.readFileSync(path.join(ROOT_DIR, rel), 'utf8');
 
 describe('v5.24.0 — suppression multiple, migration de dépôt, boutons visibles', () => {
   it('aligne la version sur 5.24.0', () => {
-    expect(APP_VERSION).toBe('5.24.8');
-    expect(JSON.parse(read('android/version-code.json')).versionCode).toBe(45);
+    expect(APP_VERSION).toBe('5.25.0');
+    expect(JSON.parse(read('android/version-code.json')).versionCode).toBe(49);
   });
 
   it('étape SQL 25 : fonctions transactionnelles avec contrôle de permission', () => {

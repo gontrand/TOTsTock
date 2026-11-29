@@ -526,13 +526,19 @@ export async function openSmartphoneCameraStream(preferredDeviceId?: string): Pr
       });
     }
 
+    // Orientation demandée explicitement (bouton selfie/arrière) ou arrière par défaut : « exact » d'abord,
+    // pour que le navigateur ne choisisse jamais la mauvaise caméra à notre place.
+    // Politique TOT Stock : caméras ARRIÈRE uniquement. La caméra selfie est toujours refusée.
+    const wantedFacing = 'environment';
+    constraintCandidates.push({ audio: false, video: { facingMode: { exact: wantedFacing } } });
+
     // Most reliable mobile-first constraints in order (avoid rigid 1280x720 first which fails on some portrait Android sensors)
     constraintCandidates.push(
       {
         // Full HD : codes-barres fins nettement mieux décodés ; repli automatique si refusé.
         audio: false,
         video: {
-          facingMode: { ideal: 'environment' },
+          facingMode: { ideal: wantedFacing },
           width: { ideal: 1920 },
           height: { ideal: 1080 },
         },
@@ -540,38 +546,40 @@ export async function openSmartphoneCameraStream(preferredDeviceId?: string): Pr
       {
         audio: false,
         video: {
-          facingMode: { ideal: 'environment' },
+          facingMode: { ideal: wantedFacing },
         },
       },
       {
         audio: false,
         video: {
-          facingMode: 'environment',
+          facingMode: wantedFacing,
         },
       },
       {
         audio: false,
         video: {
-          facingMode: { ideal: 'environment' },
+          facingMode: { ideal: wantedFacing },
           width: { ideal: 1280 },
           height: { ideal: 720 },
         },
       },
-      {
-        audio: false,
-        video: true,
-      }
     );
 
     let lastError: any = null;
+
+    // Mémorise une éventuelle caméra selfie renvoyée à tort (WebView / navigateurs qui ignorent facingMode)
+    let sawFront = false;
+    let frontDeviceId: string | undefined;
 
     for (const constraints of constraintCandidates) {
       try {
         const stream = await navigator.mediaDevices.getUserMedia(constraints);
         if (isStreamLive(stream)) {
-          // Un navigateur peut renvoyer la caméra frontale malgré facingMode:environment : on tente la suite
-          if (!preferredDeviceId && isFrontFacingStream(stream) && constraints !== constraintCandidates[constraintCandidates.length - 1]) {
+          if (isFrontFacingStream(stream)) {
+            sawFront = true;
+            frontDeviceId = stream.getVideoTracks()[0]?.getSettings?.().deviceId || frontDeviceId;
             stream.getTracks().forEach((t) => t.stop());
+            await new Promise((r) => setTimeout(r, 120));
             continue;
           }
           currentActiveStream = stream;
@@ -588,11 +596,43 @@ export async function openSmartphoneCameraStream(preferredDeviceId?: string): Pr
       }
     }
 
+    // Le navigateur n'a donné que la caméra selfie : on cherche explicitement une caméra arrière par deviceId
+    if (sawFront && navigator.mediaDevices.enumerateDevices) {
+      try {
+        const devs = (await navigator.mediaDevices.enumerateDevices()).filter(
+          (d) => d.kind === 'videoinput' && d.deviceId && d.deviceId !== frontDeviceId && !isFrontCameraLabel(d.label)
+        );
+        devs.sort((a, b) => {
+          const r = (d: MediaDeviceInfo) => (/back|rear|environment|arrière|arriere/i.test(d.label) ? 0 : 1);
+          return r(a) - r(b);
+        });
+        for (const dev of devs) {
+          try {
+            const rear = await navigator.mediaDevices.getUserMedia({
+              audio: false,
+              video: { deviceId: { exact: dev.deviceId } },
+            });
+            if (isStreamLive(rear) && !isFrontFacingStream(rear)) {
+              currentActiveStream = rear;
+              registerCameraStream(rear);
+              void optimizeCameraFocus(rear);
+              return rear;
+            }
+            rear.getTracks().forEach((t) => t.stop());
+          } catch (err: any) {
+            lastError = err;
+          }
+        }
+      } catch (err) {
+        lastError = err;
+      }
+    }
+
     // Try enumerating video input devices (useful on multi-lens Android phones / WebViews)
     try {
       if (navigator.mediaDevices.enumerateDevices) {
         const devices = await navigator.mediaDevices.enumerateDevices();
-        const videoDevices = devices.filter((d) => d.kind === 'videoinput' && d.deviceId);
+        const videoDevices = devices.filter((d) => d.kind === 'videoinput' && d.deviceId && !isFrontCameraLabel(d.label));
         // Sort rear/back cameras first
         const rank = (d: MediaDeviceInfo) =>
           isFrontCameraLabel(d.label) ? 2 : /back|rear|environment|arrière|arriere/i.test(d.label) ? 0 : 1;
@@ -605,6 +645,11 @@ export async function openSmartphoneCameraStream(preferredDeviceId?: string): Pr
               video: { deviceId: { exact: dev.deviceId } },
             });
             if (isStreamLive(stream)) {
+              if (isFrontFacingStream(stream)) {
+                sawFront = true;
+                stream.getTracks().forEach((t) => t.stop());
+                continue;
+              }
               currentActiveStream = stream;
               registerCameraStream(stream);
               return stream;
@@ -626,26 +671,20 @@ export async function openSmartphoneCameraStream(preferredDeviceId?: string): Pr
         video: { facingMode: { ideal: 'environment' } },
       });
       if (isStreamLive(stream)) {
-        currentActiveStream = stream;
-        registerCameraStream(stream);
-        return stream;
-      }
-    } catch {
-      try {
-        const fallbackStream = await navigator.mediaDevices.getUserMedia({
-          audio: false,
-          video: true,
-        });
-        if (isStreamLive(fallbackStream)) {
-          currentActiveStream = fallbackStream;
-          registerCameraStream(fallbackStream);
-          return fallbackStream;
+        if (isFrontFacingStream(stream)) {
+          sawFront = true;
+          stream.getTracks().forEach((t) => t.stop());
+        } else {
+          currentActiveStream = stream;
+          registerCameraStream(stream);
+          return stream;
         }
-      } catch (finalErr) {
-        lastError = finalErr;
       }
+    } catch (finalErr) {
+      lastError = finalErr;
     }
 
+    if (sawFront) throw new Error('REAR_CAMERA_UNAVAILABLE');
     throw lastError || new Error('CAMERA_STREAM_FAILED');
   };
 
