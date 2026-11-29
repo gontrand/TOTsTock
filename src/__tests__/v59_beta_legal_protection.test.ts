@@ -25,10 +25,10 @@ function memoryStorage() {
 }
 
 describe('v5.17.0 à v5.22.1 — version bêta, conditions d’utilisation et protection de l’œuvre', () => {
-  it('aligne la version sur 5.27.0 (versionCode 55)', () => {
-    expect(APP_VERSION).toBe('5.27.0');
-    expect(JSON.parse(read('android/version-code.json')).versionCode).toBe(55);
-    expect(read('android/app/build.gradle')).toContain('versionName "5.27.0"');
+  it('aligne la version sur 5.27.1 (versionCode 56)', () => {
+    expect(APP_VERSION).toBe('5.27.1');
+    expect(JSON.parse(read('android/version-code.json')).versionCode).toBe(56);
+    expect(read('android/app/build.gradle')).toContain('versionName "5.27.1"');
   });
 
   it('mémorise l’acceptation pour la version courante du texte et la redemande si le texte change', () => {

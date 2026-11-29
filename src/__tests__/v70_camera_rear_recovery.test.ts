@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { openSmartphoneCameraStream, stopAllCameras, prewarmSmartphoneCameraStream, getActiveCameraStreamsCount } from '../utils/qrCodeHelper';
+import { openSmartphoneCameraStream, stopAllCameras, forgetRememberedRearDeviceId, prewarmSmartphoneCameraStream, getActiveCameraStreamsCount } from '../utils/qrCodeHelper';
 
 // Simule une WebView qui IGNORE facingMode et renvoie toujours la caméra selfie,
 // sauf quand un deviceId précis est demandé.
@@ -20,7 +20,7 @@ describe('v5.25.0 — retour à la caméra arrière quand le navigateur ignore f
   const g: any = globalThis;
   let saved: any;
   beforeEach(() => {
-    try { (globalThis as any).localStorage?.removeItem('tot.camera.rearDeviceId.v1'); } catch {}
+    forgetRememberedRearDeviceId();
     saved = Object.getOwnPropertyDescriptor(g, 'navigator');
     const devices = [
       { kind: 'videoinput', deviceId: 'front1', label: 'camera 1, facing front' },
@@ -82,6 +82,24 @@ describe('v5.25.0 — retour à la caméra arrière quand le navigateur ignore f
       expect(getActiveCameraStreamsCount()).toBe(0);
     } finally {
       g.setTimeout = realSetTimeout;
+    }
+  });
+
+  it('le démarrage rapide fonctionne même sans localStorage', async () => {
+    const desc = Object.getOwnPropertyDescriptor(g, 'localStorage');
+    Object.defineProperty(g, 'localStorage', { configurable: true, get() { throw new Error('indisponible'); } });
+    try {
+      const calls: any[] = [];
+      const orig = g.navigator.mediaDevices.getUserMedia;
+      g.navigator.mediaDevices.getUserMedia = async (c: any) => { calls.push(c); return orig(c); };
+      await openSmartphoneCameraStream();
+      stopAllCameras();
+      calls.length = 0;
+      const again = await openSmartphoneCameraStream();
+      expect(again.getVideoTracks()[0].getSettings().deviceId).toBe('back0');
+      expect(calls.length).toBe(1);
+    } finally {
+      if (desc) Object.defineProperty(g, 'localStorage', desc); else delete g.localStorage;
     }
   });
 });

@@ -19,6 +19,30 @@ export interface ChangelogEntry {
  */
 export const RECENT_CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: '5.27.1',
+    schemaVersion: '2.10.0',
+    date: '2026-11-29',
+    title: {
+      fr: 'Caméra : démarrage rapide fiable même sans stockage local',
+      en: 'Camera: reliable fast start even without local storage',
+      nl: 'Camera: betrouwbare snelle start, ook zonder lokale opslag',
+    },
+    highlights: {
+      fr: [
+        'La caméra arrière mémorisée est aussi conservée en mémoire : le démarrage rapide ne dépend plus de la disponibilité du stockage local (navigation privée, environnements restreints).',
+        'Correctif du test de non-régression de la caméra qui échouait en intégration continue.',
+      ],
+      en: [
+        'The remembered rear camera is also kept in memory: fast start no longer depends on local storage availability (private browsing, restricted environments).',
+        'Fixed the camera regression test that failed in continuous integration.',
+      ],
+      nl: [
+        'De onthouden achtercamera wordt ook in het geheugen bewaard: de snelle start hangt niet meer af van lokale opslag (privénavigatie, beperkte omgevingen).',
+        'Regressietest van de camera hersteld die in continue integratie faalde.',
+      ],
+    },
+  },
+  {
     version: '5.27.0',
     schemaVersion: '2.10.0',
     date: '2026-11-29',

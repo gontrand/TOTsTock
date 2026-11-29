@@ -423,16 +423,23 @@ export function stopAllCameras(): number {
 }
 
 const REAR_DEVICE_KEY = 'tot.camera.rearDeviceId.v1';
+// Copie en mémoire : le démarrage rapide fonctionne même si localStorage est indisponible (mode privé, tests…)
+let memRearDeviceId: string | null = null;
 
 function readRememberedRearDeviceId(): string | null {
+  if (memRearDeviceId) return memRearDeviceId;
   try {
-    return (typeof localStorage !== 'undefined' && localStorage.getItem(REAR_DEVICE_KEY)) || null;
+    const stored = (typeof localStorage !== 'undefined' && localStorage.getItem(REAR_DEVICE_KEY)) || null;
+    if (stored) memRearDeviceId = stored;
+    return stored;
   } catch {
     return null;
   }
 }
 
-function forgetRememberedRearDeviceId(): void {
+/** Oublie la caméra arrière mémorisée (mémoire + stockage local). */
+export function forgetRememberedRearDeviceId(): void {
+  memRearDeviceId = null;
   try {
     if (typeof localStorage !== 'undefined') localStorage.removeItem(REAR_DEVICE_KEY);
   } catch {
@@ -443,9 +450,9 @@ function forgetRememberedRearDeviceId(): void {
 function rememberRearDevice(stream: MediaStream | null | undefined): void {
   try {
     const id = stream?.getVideoTracks?.()[0]?.getSettings?.().deviceId;
-    if (id && !isFrontFacingStream(stream) && typeof localStorage !== 'undefined') {
-      localStorage.setItem(REAR_DEVICE_KEY, id);
-    }
+    if (!id || isFrontFacingStream(stream)) return;
+    memRearDeviceId = id;
+    if (typeof localStorage !== 'undefined') localStorage.setItem(REAR_DEVICE_KEY, id);
   } catch {
     // ignoré
   }
