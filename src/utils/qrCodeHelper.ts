@@ -13,6 +13,10 @@ export interface QrCodeOptions {
   margin?: number;
   darkColor?: string;
   lightColor?: string;
+  /** Niveau de correction d'erreurs (défaut 'H'). 'M' = moins de modules, donc plus facile à scanner pour les QR denses. */
+  errorCorrectionLevel?: 'L' | 'M' | 'Q' | 'H';
+  /** Affiche l'encadré TOT au centre (défaut true). À désactiver pour les QR très denses. */
+  withLogo?: boolean;
 }
 
 /**
@@ -122,7 +126,7 @@ export async function renderQrCodeWithTotLogo(
   await QRCode.toCanvas(canvas, text, {
     width: size,
     margin,
-    errorCorrectionLevel: 'H',
+    errorCorrectionLevel: options.errorCorrectionLevel || 'H',
     color: {
       dark: darkColor,
       light: lightColor,
@@ -130,7 +134,7 @@ export async function renderQrCodeWithTotLogo(
   });
 
   const ctx = canvas.getContext('2d');
-  if (ctx) {
+  if (ctx && options.withLogo !== false) {
     drawTotFramedText(ctx, size);
   }
 }
@@ -205,16 +209,112 @@ export function generateBarcode1DDataUrl(
 /**
  * Decodes 1D barcodes or 2D codes from a HTMLCanvasElement using ZXing MultiFormatReader.
  */
+let sharedZxingReader: MultiFormatReader | null = null;
+function getSharedZxingReader(): MultiFormatReader {
+  if (!sharedZxingReader) sharedZxingReader = new MultiFormatReader();
+  return sharedZxingReader;
+}
+
 export function decodeBarcodeFromCanvas(canvas: HTMLCanvasElement): string | null {
   try {
     const lumSource = new HTMLCanvasElementLuminanceSource(canvas);
     const bitmap = new BinaryBitmap(new HybridBinarizer(lumSource));
-    const reader = new MultiFormatReader();
+    const reader = getSharedZxingReader();
     const result = reader.decode(bitmap);
     return result ? result.getText() : null;
   } catch {
     return null;
   }
+}
+
+// ============================================================================
+// DÉCODEUR DE FRAMES STABLE (partagé par tous les scanners)
+// - cadence limitée (évite de saturer le CPU en Full HD → saccades/gel de l'interface)
+// - lecteur ZXing mis en cache (au lieu d'en recréer un à chaque image)
+// - jsQR en alternant normal / inversé (QR clairs sur fond sombre)
+// - codes 1D confirmés par 2 lectures identiques (supprime les fausses lectures)
+// ============================================================================
+
+const DECODE_INTERVAL_MS = 130;
+const DECODE_MAX_WIDTH = 1600;
+const ONE_D_CONFIRM_WINDOW_MS = 1600;
+
+export interface FrameDecoder {
+  decode(video: HTMLVideoElement, canvas: HTMLCanvasElement): Promise<string | null>;
+  reset(): void;
+}
+
+export function createFrameDecoder(nativeDetector?: any): FrameDecoder {
+  let lastRun = 0;
+  let busy = false;
+  let frame = 0;
+  let lastOneD = '';
+  let lastOneDAt = 0;
+
+  const confirmOneD = (code: string): string | null => {
+    const now = Date.now();
+    if (code === lastOneD && now - lastOneDAt <= ONE_D_CONFIRM_WINDOW_MS) {
+      lastOneD = '';
+      return code;
+    }
+    lastOneD = code;
+    lastOneDAt = now;
+    return null;
+  };
+
+  return {
+    reset() {
+      lastOneD = '';
+      lastOneDAt = 0;
+    },
+    async decode(video, canvas) {
+      const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+      if (busy || now - lastRun < DECODE_INTERVAL_MS) return null;
+      if (!video || video.readyState < 2 || !video.videoWidth || !video.videoHeight) return null;
+      busy = true;
+      lastRun = now;
+      frame += 1;
+      try {
+        if (nativeDetector) {
+          try {
+            const found = await nativeDetector.detect(video);
+            if (found && found.length > 0 && found[0].rawValue) {
+              const code = String(found[0].rawValue);
+              return found[0].format === 'qr_code' ? code : confirmOneD(code);
+            }
+          } catch {
+            // détecteur natif indisponible sur cette image : repli canvas
+          }
+        }
+
+        const scale = Math.min(1, DECODE_MAX_WIDTH / video.videoWidth);
+        const w = Math.max(1, Math.round(video.videoWidth * scale));
+        const h = Math.max(1, Math.round(video.videoHeight * scale));
+        if (canvas.width !== w || canvas.height !== h) {
+          canvas.width = w;
+          canvas.height = h;
+        }
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+        if (!ctx) return null;
+        ctx.drawImage(video, 0, 0, w, h);
+        const img = ctx.getImageData(0, 0, w, h);
+
+        const qr = jsQR(img.data, w, h, {
+          inversionAttempts: frame % 3 === 0 ? 'attemptBoth' : 'dontInvert',
+        });
+        if (qr && qr.data) return qr.data;
+
+        // ZXing (1D / QR difficiles) : une image sur deux pour préserver le CPU
+        if (frame % 2 === 0) {
+          const text = decodeBarcodeFromCanvas(canvas);
+          if (text) return confirmOneD(text);
+        }
+        return null;
+      } finally {
+        busy = false;
+      }
+    },
+  };
 }
 
 // ============================================================================

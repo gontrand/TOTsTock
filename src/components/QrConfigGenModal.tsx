@@ -75,8 +75,12 @@ export const QrConfigGenModal: React.FC = () => {
       });
 
       generateQrCodeDataUrlWithTotLogo(payload, {
-        size: 300,
-        margin: 2,
+        // QR dense (URL + clé + licence) : correction 'M', sans logo, grande taille et marge calme de 4 modules
+        // pour une lecture rapide et stable par la caméra.
+        size: 720,
+        margin: 4,
+        errorCorrectionLevel: 'M',
+        withLogo: false,
       })
         .then((url) => setQrSrc(url))
         .catch((err) => console.error('Erreur génération QR Code entreprise:', err));
@@ -296,7 +300,7 @@ export const QrConfigGenModal: React.FC = () => {
           ) : qrSrc ? (
             <div className="flex flex-col items-center space-y-2">
               <div className="p-3 bg-white rounded-2xl border-2 border-slate-200 shadow-md">
-                <img src={qrSrc} alt="QR Code Config" className="w-56 h-56 object-contain" />
+                <img src={qrSrc} alt="QR Code Config" className="w-64 h-64 sm:w-72 sm:h-72 object-contain bg-white" style={{ imageRendering: 'pixelated' }} />
               </div>
               <span className="text-[11px] font-bold text-amber-600 dark:text-amber-400">
                 {tr(

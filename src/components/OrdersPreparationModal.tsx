@@ -7,6 +7,7 @@ import {
   openSmartphoneCameraStream,
   prewarmSmartphoneCameraStream,
   attachStreamToVideoElement,
+  createFrameDecoder,
   getFocusAdvancedConstraints,
 } from '../utils/qrCodeHelper';
 import { useApp } from '../context/AppContext';
@@ -855,67 +856,23 @@ export const OrdersPreparationModal: React.FC = () => {
           await attachStreamToVideoElement(videoRef.current, stream);
         }
 
+        const frameDecoder = createFrameDecoder(nativeDetector);
         const scanLoop = async () => {
           if (!videoRef.current || !canvasRef.current || !isSubscribed) return;
           const video = videoRef.current;
           const canvas = canvasRef.current;
 
-          if (video.readyState >= 2 && video.videoWidth > 0 && canvas && !isCooldownRef.current) {
-            // 1. Try Native BarcodeDetector
-            if (nativeDetector) {
-              try {
-                const barcodes = await nativeDetector.detect(video);
-                if (barcodes && barcodes.length > 0 && barcodes[0].rawValue) {
-                  const val = barcodes[0].rawValue;
-                  isCooldownRef.current = true;
-                  handleProcessBarcodeMatchRef.current(val, scannerTargetOrder, true);
-                  setTimeout(() => {
-                    isCooldownRef.current = false;
-                  }, 1400);
-                  animFrameRef.current = requestAnimationFrame(scanLoop);
-                  return;
-                }
-              } catch {}
-            }
-
-            // 2. Fallback Canvas with jsQR and ZXing
-            if (canvas.width !== video.videoWidth || canvas.height !== video.videoHeight) {
-              canvas.width = video.videoWidth;
-              canvas.height = video.videoHeight;
-            }
-            const ctx = canvas.getContext('2d', { willReadFrequently: true });
-            if (ctx) {
-              ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-              const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-
-              // Check QR code
-              const qr = jsQR(imgData.data, imgData.width, imgData.height, {
-                inversionAttempts: 'dontInvert',
-              });
-              if (qr && qr.data) {
-                isCooldownRef.current = true;
-                handleProcessBarcodeMatchRef.current(qr.data, scannerTargetOrder, true);
-                setTimeout(() => {
-                  isCooldownRef.current = false;
-                }, 1400);
-                animFrameRef.current = requestAnimationFrame(scanLoop);
-                return;
-              }
-
-              // Check 1D Barcode with ZXing
-              const barcode1D = decodeBarcodeFromCanvas(canvas);
-              if (barcode1D) {
-                isCooldownRef.current = true;
-                handleProcessBarcodeMatchRef.current(barcode1D, scannerTargetOrder, true);
-                setTimeout(() => {
-                  isCooldownRef.current = false;
-                }, 1400);
-                animFrameRef.current = requestAnimationFrame(scanLoop);
-                return;
-              }
+          if (canvas && !isCooldownRef.current) {
+            const text = await frameDecoder.decode(video, canvas);
+            if (text && isSubscribed) {
+              isCooldownRef.current = true;
+              handleProcessBarcodeMatchRef.current(text, scannerTargetOrder, true);
+              setTimeout(() => {
+                isCooldownRef.current = false;
+              }, 1400);
             }
           }
-          animFrameRef.current = requestAnimationFrame(scanLoop);
+          if (isSubscribed) animFrameRef.current = requestAnimationFrame(scanLoop);
         };
 
         animFrameRef.current = requestAnimationFrame(scanLoop);

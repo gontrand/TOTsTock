@@ -13,6 +13,7 @@ import {
   openSmartphoneCameraStream,
   stopSmartphoneCameraStream,
   attachStreamToVideoElement,
+  createFrameDecoder,
   decodeCodeFromImageFile,
 } from '../utils/qrCodeHelper';
 import {
@@ -442,6 +443,8 @@ export const ScannerModal: React.FC = () => {
             }
           }
 
+          const frameDecoder = createFrameDecoder(nativeDetector);
+
           const tick = async () => {
             if (
               sessionId !== cameraSessionIdRef.current ||
@@ -453,41 +456,11 @@ export const ScannerModal: React.FC = () => {
             const video = videoRef.current;
             const canvas = canvasRef.current;
 
-            if (video.readyState >= 2 && video.videoWidth > 0 && canvas && !isCooldownRef.current) {
-              if (nativeDetector) {
-                try {
-                  const barcodes = await nativeDetector.detect(video);
-                  if (barcodes && barcodes.length > 0 && barcodes[0].rawValue) {
-                    handleDetectedCodeRef.current(barcodes[0].rawValue);
-                    return;
-                  }
-                } catch {}
-              }
-
-              if (canvas.width !== video.videoWidth || canvas.height !== video.videoHeight) {
-                canvas.width = video.videoWidth;
-                canvas.height = video.videoHeight;
-              }
-
-              const ctx = canvas.getContext('2d', { willReadFrequently: true });
-              if (ctx) {
-                ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-                const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-
-                const code = jsQR(imgData.data, imgData.width, imgData.height, {
-                  inversionAttempts: 'dontInvert',
-                });
-
-                if (code && code.data) {
-                  handleDetectedCodeRef.current(code.data);
-                  return;
-                }
-
-                const barcodeText = decodeBarcodeFromCanvas(canvas);
-                if (barcodeText) {
-                  handleDetectedCodeRef.current(barcodeText);
-                  return;
-                }
+            if (canvas && !isCooldownRef.current) {
+              const text = await frameDecoder.decode(video, canvas);
+              if (text) {
+                handleDetectedCodeRef.current(text);
+                return;
               }
             }
 

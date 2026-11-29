@@ -18,6 +18,7 @@ import {
   openSmartphoneCameraStream,
   prewarmSmartphoneCameraStream,
   attachStreamToVideoElement,
+  createFrameDecoder,
 } from '../utils/qrCodeHelper';
 import {
   X,
@@ -386,49 +387,20 @@ export const InventoryAuditModal: React.FC = () => {
           const canvas = canvasRef.current || document.createElement('canvas');
           canvasRef.current = canvas;
 
+          const frameDecoder = createFrameDecoder(nativeDetector);
+
           const loop = async () => {
             if (isCancelled || !streamRef.current || !videoRef.current) return;
             const video = videoRef.current;
 
-            if (video.readyState >= 2 && video.videoWidth > 0 && canvas && !scanCooldownRef.current) {
-              if (nativeDetector) {
-                try {
-                  const barcodes = await nativeDetector.detect(video);
-                  if (barcodes && barcodes.length > 0 && barcodes[0].rawValue) {
-                    handleScannedCodeRef.current(barcodes[0].rawValue);
-                    animFrameRef.current = requestAnimationFrame(loop);
-                    return;
-                  }
-                } catch {}
-              }
-
-              if (canvas.width !== video.videoWidth || canvas.height !== video.videoHeight) {
-                canvas.width = video.videoWidth;
-                canvas.height = video.videoHeight;
-              }
-
-              const ctx = canvas.getContext('2d', { willReadFrequently: true });
-              if (ctx) {
-                ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-                const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-
-                // 1. Scan QR Code
-                const qr = jsQR(imgData.data, imgData.width, imgData.height, {
-                  inversionAttempts: 'dontInvert',
-                });
-                if (qr && qr.data) {
-                  handleScannedCodeRef.current(qr.data);
-                } else {
-                  // 2. Scan 1D Barcode with ZXing fallback
-                  const barcode = decodeBarcodeFromCanvas(canvas);
-                  if (barcode) {
-                    handleScannedCodeRef.current(barcode);
-                  }
-                }
+            if (canvas && !scanCooldownRef.current) {
+              const text = await frameDecoder.decode(video, canvas);
+              if (text && !isCancelled) {
+                handleScannedCodeRef.current(text);
               }
             }
 
-            animFrameRef.current = requestAnimationFrame(loop);
+            if (!isCancelled) animFrameRef.current = requestAnimationFrame(loop);
           };
 
           animFrameRef.current = requestAnimationFrame(loop);

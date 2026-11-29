@@ -19,6 +19,33 @@ export interface ChangelogEntry {
  */
 export const RECENT_CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: '5.24.7',
+    schemaVersion: '2.10.0',
+    date: '2026-11-29',
+    title: {
+      fr: 'Scan stabilisé et QR de configuration plus facile à lire',
+      en: 'Stabilized scanning and easier-to-read configuration QR',
+      nl: 'Stabielere scan en beter leesbare configuratie-QR',
+    },
+    highlights: {
+      fr: [
+        'Moteur de lecture commun à tous les scanners : cadence maîtrisée (plus de saccades en Full HD), lecteur mis en cache, QR inversés pris en charge.',
+        'Les codes-barres 1D sont validés par deux lectures identiques : fini les fausses lectures.',
+        'QR de configuration : correction d\'erreurs adaptée, sans logo central, image 720 px avec marge calme et affichage agrandi pour un scan rapide.',
+      ],
+      en: [
+        'One shared decoding engine for all scanners: controlled frame rate (no more stutter in Full HD), cached reader, inverted QR support.',
+        '1D barcodes are confirmed by two identical reads: no more false reads.',
+        'Configuration QR: adapted error correction, no center logo, 720 px image with quiet zone and larger display for fast scanning.',
+      ],
+      nl: [
+        'Eén gedeelde leesmotor voor alle scanners: beheerste framerate (geen haperingen meer in Full HD), gecachte lezer, ondersteuning voor omgekeerde QR.',
+        '1D-barcodes worden bevestigd door twee identieke lezingen: geen valse lezingen meer.',
+        'Configuratie-QR: aangepaste foutcorrectie, geen logo in het midden, 720 px-afbeelding met stille zone en groter getoond voor snel scannen.',
+      ],
+    },
+  },
+  {
     version: '5.24.6',
     schemaVersion: '2.10.0',
     date: '2026-11-29',

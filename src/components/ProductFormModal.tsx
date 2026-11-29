@@ -24,6 +24,7 @@ import {
   openSmartphoneCameraStream,
   prewarmSmartphoneCameraStream,
   attachStreamToVideoElement,
+  createFrameDecoder,
 } from '../utils/qrCodeHelper';
 import {
   requestGuardedNavigation,
@@ -232,43 +233,19 @@ export const ProductFormModal: React.FC = () => {
 
           const canvas = document.createElement('canvas');
 
+          const frameDecoder = createFrameDecoder(nativeDetector);
+
           const loop = async () => {
             if (isCancelled || !scanVideoRef.current) return;
             const video = scanVideoRef.current;
 
-            if (video.readyState >= 2) {
-              if (nativeDetector) {
-                try {
-                  const detected = await nativeDetector.detect(video);
-                  if (detected && detected.length > 0 && detected[0].rawValue) {
-                    applyDetectedValue(detected[0].rawValue);
-                    return;
-                  }
-                } catch {
-                  // Ignore per-frame error
-                }
-              } else {
-                canvas.width = video.videoWidth;
-                canvas.height = video.videoHeight;
-                const ctx = canvas.getContext('2d', { willReadFrequently: true });
-                if (ctx) {
-                  ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-                  const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-                  const qr = jsQR(imgData.data, imgData.width, imgData.height);
-                  if (qr && qr.data) {
-                    applyDetectedValue(qr.data);
-                    return;
-                  }
-                  const bc = decodeBarcodeFromCanvas(canvas);
-                  if (bc) {
-                    applyDetectedValue(bc);
-                    return;
-                  }
-                }
-              }
+            const text = await frameDecoder.decode(video, canvas);
+            if (text && !isCancelled) {
+              applyDetectedValue(text);
+              return;
             }
 
-            scanAnimFrameRef.current = requestAnimationFrame(loop);
+            if (!isCancelled) scanAnimFrameRef.current = requestAnimationFrame(loop);
           };
 
           scanAnimFrameRef.current = requestAnimationFrame(loop);

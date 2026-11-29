@@ -50,6 +50,7 @@ import {
   decodeBarcodeFromCanvas,
   openSmartphoneCameraStream,
   attachStreamToVideoElement,
+  createFrameDecoder,
   getFocusAdvancedConstraints,
   registerWakeLock,
 } from '../utils/qrCodeHelper';
@@ -923,41 +924,15 @@ export const ScannerPickingMode: React.FC = () => {
           await attachStreamToVideoElement(videoRef.current, stream);
         }
 
+        const frameDecoder = createFrameDecoder(nativeDetector);
         const scanLoop = async () => {
           if (!isSubscribed) return;
           const video = videoRef.current;
           const canvas = canvasRef.current;
-          if (video && canvas && video.readyState >= 2) {
-            if (nativeDetector) {
-              try {
-                const barcodes = await nativeDetector.detect(video);
-                if (barcodes && barcodes.length > 0 && barcodes[0].rawValue) {
-                  handleScannedCodeRef.current(barcodes[0].rawValue, true);
-                }
-              } catch {
-                // fallback
-              }
-            }
-
-            const w = video.videoWidth || 640;
-            const h = video.videoHeight || 480;
-            if (w > 0 && h > 0) {
-              canvas.width = w;
-              canvas.height = h;
-              const ctx = canvas.getContext('2d', { willReadFrequently: true });
-              if (ctx) {
-                ctx.drawImage(video, 0, 0, w, h);
-                const imgData = ctx.getImageData(0, 0, w, h);
-                const qr = jsQR(imgData.data, w, h, { inversionAttempts: 'dontInvert' });
-                if (qr && qr.data) {
-                  handleScannedCodeRef.current(qr.data, true);
-                } else {
-                  const barcode1d = await decodeBarcodeFromCanvas(canvas);
-                  if (barcode1d) {
-                    handleScannedCodeRef.current(barcode1d, true);
-                  }
-                }
-              }
+          if (video && canvas) {
+            const text = await frameDecoder.decode(video, canvas);
+            if (text && isSubscribed) {
+              handleScannedCodeRef.current(text, true);
             }
           }
           if (isSubscribed) {

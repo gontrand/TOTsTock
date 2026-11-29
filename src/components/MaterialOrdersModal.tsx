@@ -29,6 +29,7 @@ import {
   openSmartphoneCameraStream,
   prewarmSmartphoneCameraStream,
   attachStreamToVideoElement,
+  createFrameDecoder,
 } from '../utils/qrCodeHelper';
 import { generateOrderSlipHtml, printHtmlViaIframe } from '../utils/printHelper';
 import {
@@ -722,35 +723,20 @@ export const MaterialOrdersModal: React.FC = () => {
           await attachStreamToVideoElement(videoRef.current, stream);
         }
 
-        const scanLoop = () => {
-          if (!videoRef.current || !canvasRef.current) {
-            animFrameRef.current = requestAnimationFrame(scanLoop);
-            return;
-          }
-          if (videoRef.current.readyState === videoRef.current.HAVE_ENOUGH_DATA) {
-            const canvas = canvasRef.current;
-            const ctx = canvas.getContext('2d');
-            if (ctx) {
-              canvas.width = videoRef.current.videoWidth;
-              canvas.height = videoRef.current.videoHeight;
-              ctx.drawImage(videoRef.current, 0, 0, canvas.width, canvas.height);
-              const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-              const code = jsQR(imageData.data, imageData.width, imageData.height, {
-                inversionAttempts: 'dontInvert',
-              });
-              if (code && code.data) {
-                if (!isCooldownRef.current) {
-                  isCooldownRef.current = true;
-                  handleProcessScannedCodeRef.current(code.data);
-                  setTimeout(() => {
-                    isCooldownRef.current = false;
-                  }, 1500);
-                  return;
-                }
-              }
+        const frameDecoder = createFrameDecoder();
+        const scanLoop = async () => {
+          if (!isSubscribed) return;
+          if (videoRef.current && canvasRef.current && !isCooldownRef.current) {
+            const text = await frameDecoder.decode(videoRef.current, canvasRef.current);
+            if (text && isSubscribed) {
+              isCooldownRef.current = true;
+              handleProcessScannedCodeRef.current(text);
+              setTimeout(() => {
+                isCooldownRef.current = false;
+              }, 1500);
             }
           }
-          animFrameRef.current = requestAnimationFrame(scanLoop);
+          if (isSubscribed) animFrameRef.current = requestAnimationFrame(scanLoop);
         };
         animFrameRef.current = requestAnimationFrame(scanLoop);
       })
