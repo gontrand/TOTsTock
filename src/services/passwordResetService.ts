@@ -268,3 +268,38 @@ export async function confirmPasswordResetCode(
     };
   }
 }
+
+/**
+ * Contrôles AVANT l'envoi d'un code depuis le menu Utilisateurs.
+ * Côté serveur, un compte bloqué, sans compte d'authentification ou sans
+ * e-mail exact reçoit toujours la réponse neutre « Si ce compte existe… » sans
+ * aucun envoi : l'administrateur doit donc être prévenu ici.
+ * Retourne un message d'erreur, ou null si l'envoi peut être tenté.
+ */
+export function getAdminResetPreflightError(user: {
+  name?: string;
+  email?: string | null;
+  is_blocked?: boolean;
+  auth_user_id?: string | null;
+}): string | null {
+  const name = user.name || 'cet utilisateur';
+  const email = (user.email || '').trim();
+  if (!email || !email.includes('@')) {
+    return `Impossible d'envoyer un code : ${name} n'a pas d'adresse e-mail configurée.`;
+  }
+  const check = validateResetEmail(email);
+  if (!check.valid) {
+    return `Adresse e-mail invalide pour ${name} (${email}) : corrigez-la d'abord.`;
+  }
+  if (user.is_blocked) {
+    return `${name} est bloqué : aucun e-mail n'est envoyé à un compte bloqué. Débloquez-le d'abord.`;
+  }
+  if (!user.auth_user_id) {
+    return `${name} n'a pas de compte d'authentification Supabase : aucun e-mail ne peut être envoyé. Utilisez le bouton clé (mot de passe temporaire) ou ré-enregistrez l'utilisateur.`;
+  }
+  return null;
+}
+
+/** Message de succès honnête : le serveur répond de façon neutre. */
+export const ADMIN_RESET_SENT_HINT =
+  "Demande envoyée. Si rien n'arrive, consultez Paramètres › E-mails › Journal (échec d'envoi éventuel).";

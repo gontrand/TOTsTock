@@ -8647,7 +8647,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const affectedStockLines = stockLevels.filter((sl) => String(sl.depot_name || '').toLowerCase() === targetKey);
       const hasContent = affectedProducts.length > 0 || affectedStockLines.length > 0;
 
-      if (hasContent && reassignToDepotName === undefined) {
+      if (hasContent && !reassignToDepotName) {
         return {
           success: false,
           message: `Impossible de supprimer "${target.name}" : ${affectedProducts.length} référence(s) et ${affectedStockLines.length} ligne(s) de stock y sont rattachées. Migrez d'abord son contenu vers un autre dépôt.`,
@@ -8716,30 +8716,22 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         setProducts((prev) =>
           prev.map((p) => (p.store_name?.toLowerCase() === targetKey ? { ...p, store_name: dest.name } : p))
         );
-      } else if (affectedProducts.length > 0 && reassignToDepotName !== undefined) {
-        // Détachement : les références n'ont plus de dépôt principal attribué
-        setProducts((prev) =>
-          prev.map((p) => {
-            if (p.store_name?.toLowerCase() === targetKey) {
-              const updated = { ...p, store_name: reassignToDepotName };
-              if (client) {
-                upsertProductToSupabase(client, updated).catch((err) =>
-                  console.warn('Erreur réassignation produit Supabase:', err)
-                );
-              }
-              return updated;
-            }
-            return p;
-          })
-        );
       }
 
-      setDepots((prev) => prev.filter((d) => String(d.id) !== String(id)));
+      // Suppression du dépôt : on ATTEND la réponse du serveur ; l'état local
+      // n'est modifié qu'après confirmation (pas de faux « supprimé »).
       if (client) {
-        deleteDepotFromSupabase(client, id, target.name).catch((err) =>
-          console.warn('Erreur delete depot Supabase:', err)
-        );
+        const del = await deleteDepotFromSupabase(client, id, target.name);
+        if (!del.success) {
+          return {
+            success: false,
+            message: `Suppression refusée par le serveur${del.error ? ` : ${del.error}` : ''}. ${
+              isTransfer ? 'Le contenu a bien été migré vers « ' + reassignToDepotName + ' » mais le dépôt n’a pas été supprimé. ' : ''
+            }Le dépôt est conservé.`,
+          };
+        }
       }
+      setDepots((prev) => prev.filter((d) => String(d.id) !== String(id)));
 
       if (isTransfer) {
         logActivity({

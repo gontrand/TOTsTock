@@ -62,7 +62,8 @@ npm run build:sql
 
 Cette commande génère dans `supabase/migrations/` la séquence complète ordonnée à partir des scripts sources `supabase-client/` :
 1. `20261003_complete_tot_stock_schema.sql` (`00_complete_tot_stock_schema.sql`)
-2. `20261004000000_09_core_prefixes.sql` (`09_core_prefixes.sql` — volontairement juste après 00)
+1. `20261003_complete_tot_stock_schema.sql` (`20261003_complete_tot_stock_schema.sql`)
+2. `20261004000000_09_core_prefixes.sql` (`09_core_prefixes.sql`)
 3. `20261005010000_01_auth_link.sql` (`01_auth_link.sql`)
 4. `20261005013000_01b_migrate_users_id_to_text.sql` (`01b_migrate_users_id_to_text.sql`)
 5. `20261005020000_02_rls_hardening.sql` (`02_rls_hardening.sql`)
@@ -79,7 +80,14 @@ Cette commande génère dans `supabase/migrations/` la séquence complète ordon
 16. `20261005069950_16_audit_trail.sql` (`16_audit_trail.sql`)
 17. `20261005069970_17_transferts_valides.sql` (`17_transferts_valides.sql`)
 18. `20261005069980_18_password_reset.sql` (`18_password_reset.sql`)
-19. `20261005070000_07_app_compat.sql` (`07_app_compat.sql` — toujours en dernier)
+19. `20261005069990_19_order_trace.sql` (`19_order_trace.sql`)
+20. `20261005069995_20_notification_reads.sql` (`20_notification_reads.sql`)
+21. `20261005069997_21_vehicules_transferts_regles.sql` (`21_vehicules_transferts_regles.sql`)
+22. `20261005069998_22_departement_logistique.sql` (`22_departement_logistique.sql`)
+23. `20261005069999_23_incremental_sync_updated_at.sql` (`23_incremental_sync_updated_at.sql`)
+24. `20261005069999_24_perm_only_policies.sql` (`24_perm_only_policies.sql`)
+25. `20261005069999_25_bulk_delete_and_depot_migration.sql` (`25_bulk_delete_and_depot_migration.sql`)
+26. `20261005070000_07_app_compat.sql` (`07_app_compat.sql` — toujours en dernier)
 
 ### 2. Lier le projet et pousser les migrations SQL
 
@@ -121,7 +129,7 @@ npm run build:sql
 ```
 
 Cela produit :
-- **`dist/install.sql`** : fichier SQL unique contenant l'intégralité du schéma et des scripts `00` à `18` (avec `07_app_compat.sql` exécuté en dernier pour le durcissement final) et un `RAISE NOTICE` à chaque étape.
+- **`dist/install.sql`** : fichier SQL unique contenant l'intégralité du schéma et des scripts `00` à `25` (avec `07_app_compat.sql` exécuté en dernier pour le durcissement final) et un `RAISE NOTICE` à chaque étape.
 - **`supabase-client/generated/edge-functions/APP_TOT-Stock_admin-users/index.ts`**, **`supabase-client/generated/edge-functions/APP_TOT-Stock_licenses_sync-license/index.ts`**, **`supabase-client/generated/edge-functions/APP_TOT-Stock_send-report-email/index.ts`**, **`supabase-client/generated/edge-functions/APP_TOT-Stock_password-reset/index.ts`** (et **`supabase-client/generated/edge-functions-master/APP_TOT-Stock_licenses/index.ts`** pour l'éditeur maître) : fichiers autonomes suivis par git et prêts à coller dans l'éditeur web Supabase (également disponibles directement dans l'onglet *4. Fonctions Edge* de l'application).
 
 ### 2. Exécuter `dist/install.sql` dans le SQL Editor

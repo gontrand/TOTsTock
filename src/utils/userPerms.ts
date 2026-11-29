@@ -29,3 +29,25 @@ export function isAdminLevel(
 ): boolean {
   return userHasPerm(user, 'perm_admin_level');
 }
+
+/**
+ * Valeur de allowed_depots à envoyer lors de l'enregistrement d'un utilisateur.
+ *
+ * Un utilisateur dont le rôle est de niveau admin et dont la liste est vide a
+ * implicitement accès à tous les dépôts : le formulaire coche alors « tous les
+ * dépôts (*) ». Seul un Super Administrateur (rôle 0) peut ATTRIBUER '*'
+ * (règle serveur). Pour les autres appelants, on ne réécrit donc pas la valeur
+ * existante : on renvoie la liste d'origine (vide ou déjà '*'), sinon l'édition
+ * d'un compte admin échouerait avec « Seul un Super Administrateur… ».
+ */
+export function resolveAllowedDepotsOnSave(opts: {
+  allDepots: boolean;
+  selected: string[];
+  original?: string[] | null;
+  callerRoleId: number | string | null | undefined;
+}): string[] {
+  if (!opts.allDepots) return opts.selected;
+  if (Number(opts.callerRoleId) === 0) return ['*'];
+  const original = opts.original || [];
+  return original.includes('*') ? ['*'] : [...original];
+}

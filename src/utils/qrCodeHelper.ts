@@ -406,6 +406,15 @@ export async function openSmartphoneCameraStream(preferredDeviceId?: string): Pr
     // Most reliable mobile-first constraints in order (avoid rigid 1280x720 first which fails on some portrait Android sensors)
     constraintCandidates.push(
       {
+        // Full HD : codes-barres fins nettement mieux décodés ; repli automatique si refusé.
+        audio: false,
+        video: {
+          facingMode: { ideal: 'environment' },
+          width: { ideal: 1920 },
+          height: { ideal: 1080 },
+        },
+      },
+      {
         audio: false,
         video: {
           facingMode: { ideal: 'environment' },
@@ -439,6 +448,7 @@ export async function openSmartphoneCameraStream(preferredDeviceId?: string): Pr
         if (isStreamLive(stream)) {
           currentActiveStream = stream;
           registerCameraStream(stream);
+          void optimizeCameraFocus(stream);
           return stream;
         }
       } catch (err: any) {
@@ -524,6 +534,72 @@ export async function openSmartphoneCameraStream(preferredDeviceId?: string): Pr
 }
 
 /**
+ * Améliore la netteté de la caméra pour le scan : autofocus continu, exposition et balance des blancs
+ * automatiques, et zoom léger (si supporté) pour que les codes-barres tenus à distance de lecture restent nets.
+ * Best-effort : ne lève jamais d'erreur (contraintes non supportées ignorées).
+ */
+export function getFocusAdvancedConstraints(track: MediaStreamTrack | null | undefined): Record<string, unknown> {
+  const adv: Record<string, unknown> = {};
+  try {
+    if (!track || typeof track.getCapabilities !== 'function') return adv;
+    const caps: any = track.getCapabilities();
+    if (Array.isArray(caps.focusMode)) {
+      if (caps.focusMode.includes('continuous')) adv.focusMode = 'continuous';
+      else if (caps.focusMode.includes('single-shot')) adv.focusMode = 'single-shot';
+    }
+    if (Array.isArray(caps.exposureMode) && caps.exposureMode.includes('continuous')) adv.exposureMode = 'continuous';
+    if (Array.isArray(caps.whiteBalanceMode) && caps.whiteBalanceMode.includes('continuous')) adv.whiteBalanceMode = 'continuous';
+    if (caps.zoom && typeof caps.zoom.min === 'number' && typeof caps.zoom.max === 'number' && caps.zoom.max >= 2) {
+      // Léger zoom (≈1.5x) : permet de reculer le téléphone, sous la distance minimale de mise au point.
+      adv.zoom = Math.min(caps.zoom.max, Math.max(caps.zoom.min, 1.5));
+    }
+  } catch {
+    // ignoré
+  }
+  return adv;
+}
+
+export async function optimizeCameraFocus(stream: MediaStream | null | undefined): Promise<void> {
+  try {
+    const track = stream?.getVideoTracks?.()[0];
+    const adv = getFocusAdvancedConstraints(track);
+    if (!track || Object.keys(adv).length === 0) return;
+    await track.applyConstraints({ advanced: [adv] } as any);
+  } catch {
+    // Non supporté : on conserve le comportement par défaut du navigateur.
+  }
+}
+
+const tapFocusBound = new WeakSet<HTMLVideoElement>();
+
+/**
+ * Appuyer sur l'aperçu vidéo force une mise au point sur le point touché (puis revient à l'autofocus continu).
+ */
+export function enableTapToFocus(video: HTMLVideoElement): void {
+  if (tapFocusBound.has(video)) return;
+  tapFocusBound.add(video);
+  video.addEventListener('click', async (ev: MouseEvent) => {
+    try {
+      const stream = video.srcObject as MediaStream | null;
+      const track = stream?.getVideoTracks?.()[0];
+      if (!track || typeof track.getCapabilities !== 'function') return;
+      const caps: any = track.getCapabilities();
+      if (!Array.isArray(caps.focusMode)) return;
+      const rect = video.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const x = Math.min(1, Math.max(0, (ev.clientX - rect.left) / rect.width));
+      const y = Math.min(1, Math.max(0, (ev.clientY - rect.top) / rect.height));
+      const oneShot: any = { pointsOfInterest: [{ x, y }] };
+      if (caps.focusMode.includes('single-shot')) oneShot.focusMode = 'single-shot';
+      await track.applyConstraints({ advanced: [oneShot] } as any);
+      setTimeout(() => { void optimizeCameraFocus(stream); }, 1500);
+    } catch {
+      // ignoré
+    }
+  });
+}
+
+/**
  * Safely attaches a MediaStream to a <video> element and starts playback on mobile WebViews & iOS/Android browsers
  * without throwing false-positive AbortError/NotAllowedError exceptions.
  */
@@ -543,6 +619,8 @@ export async function attachStreamToVideoElement(
   if (video.srcObject !== stream) {
     video.srcObject = stream;
   }
+  enableTapToFocus(video);
+  void optimizeCameraFocus(stream);
 
   // If video is already playing with ready metadata, nothing more needed
   if (!video.paused && video.readyState >= 2) {

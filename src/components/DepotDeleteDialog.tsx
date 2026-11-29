@@ -37,19 +37,18 @@ export const DepotDeleteDialog: React.FC<DepotDeleteDialogProps> = ({ depot, onC
   );
   const hasContent = refCount > 0 || stockLines.length > 0;
 
-  const [action, setAction] = useState<'transfer' | 'detach'>(otherDepots.length > 0 ? 'transfer' : 'detach');
   const [target, setTarget] = useState<string>(otherDepots[0]?.name || '');
   const [confirmed, setConfirmed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const canSubmit = confirmed && !busy && (!hasContent || action === 'detach' || Boolean(target));
+  const canSubmit = confirmed && !busy && (!hasContent || Boolean(target));
 
   const submit = async () => {
     if (!canSubmit) return;
     setBusy(true);
     setError(null);
-    const reassignTo = !hasContent ? undefined : action === 'transfer' ? target : '';
+    const reassignTo = !hasContent ? undefined : target;
     const res = await deleteDepot(depot.id, reassignTo);
     setBusy(false);
     if (!res.success) {
@@ -117,8 +116,8 @@ export const DepotDeleteDialog: React.FC<DepotDeleteDialogProps> = ({ depot, onC
                     <input
                       type="radio"
                       name="depot-delete-action"
-                      checked={action === 'transfer'}
-                      onChange={() => setAction('transfer')}
+                      checked
+                      readOnly
                     />
                     <ArrowRightLeft className="w-3.5 h-3.5 text-emerald-600" />
                     <span className="font-semibold text-slate-700 dark:text-slate-300">
@@ -126,7 +125,6 @@ export const DepotDeleteDialog: React.FC<DepotDeleteDialogProps> = ({ depot, onC
                     </span>
                     <SearchableSelect
                       value={target}
-                      disabled={action !== 'transfer'}
                       onChange={(val) => setTarget(val)}
                       recentKey="depots"
                       className="min-w-[10rem] flex-1 px-2 py-1 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg font-bold text-xs outline-none"
@@ -139,7 +137,7 @@ export const DepotDeleteDialog: React.FC<DepotDeleteDialogProps> = ({ depot, onC
                     </SearchableSelect>
                   </label>
                 )}
-                {action === 'transfer' && otherDepots.length > 0 && (
+                {otherDepots.length > 0 && (
                   <p className="text-[11px] text-slate-500 dark:text-slate-400 pl-6">
                     {tr(
                       language,
@@ -150,23 +148,16 @@ export const DepotDeleteDialog: React.FC<DepotDeleteDialogProps> = ({ depot, onC
                   </p>
                 )}
 
-                <label className="flex items-start gap-2 cursor-pointer">
-                  <input
-                    type="radio"
-                    name="depot-delete-action"
-                    checked={action === 'detach'}
-                    onChange={() => setAction('detach')}
-                    className="mt-0.5"
-                  />
-                  <span className="font-medium text-slate-700 dark:text-slate-300">
+                {otherDepots.length === 0 && (
+                  <p className="text-xs font-semibold text-rose-700 dark:text-rose-300">
                     {tr(
                       language,
-                      'Détacher les références (le stock n’est pas migré)',
-                      'Detach items (stock is not migrated)',
-                      'Referenties loskoppelen (voorraad wordt niet gemigreerd)'
+                      'Ce dépôt contient du stock et aucun autre dépôt n’existe : créez d’abord un dépôt de destination.',
+                      'This depot holds stock and no other depot exists: create a destination depot first.',
+                      'Dit depot bevat voorraad en er is geen ander depot: maak eerst een doeldepot aan.'
                     )}
-                  </span>
-                </label>
+                  </p>
+                )}
               </div>
             </>
           )}
@@ -210,7 +201,7 @@ export const DepotDeleteDialog: React.FC<DepotDeleteDialogProps> = ({ depot, onC
             <span>
               {busy
                 ? tr(language, 'Migration et suppression…', 'Migrating and deleting…', 'Migreren en verwijderen…')
-                : hasContent && action === 'transfer'
+                : hasContent
                   ? tr(language, 'Migrer puis supprimer', 'Migrate then delete', 'Migreren en verwijderen')
                   : tr(language, 'Supprimer le dépôt', 'Delete depot', 'Depot verwijderen')}
             </span>

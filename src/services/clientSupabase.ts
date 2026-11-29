@@ -3362,20 +3362,36 @@ export async function deleteDepotFromSupabase(
 
   try {
     const depotTable = TABLES.depots;
+    const filters: Array<[string, string | number]> = [];
+    if (depotName) filters.push(['name', depotName]);
+    filters.push(['id', depotId]);
 
-    // Delete by name if provided
-    if (depotName) {
-      const { error: errName } = await client.from(depotTable).delete().eq('name', depotName);
-      if (!errName) {
-        notifyRealtimeDataMutated('depots');
-        return { success: true };
+    let lastError: string | undefined;
+    for (const [col, val] of filters) {
+      const { error } = await client.from(depotTable).delete().eq(col, val);
+      if (error) {
+        lastError = error.message;
+        continue;
       }
+      // Un DELETE refusé par la RLS ne renvoie pas d'erreur (0 ligne supprimée) :
+      // on vérifie donc que le dépôt n'existe plus réellement sur le serveur.
+      const { data: still, error: checkErr } = await client
+        .from(depotTable)
+        .select('id')
+        .eq(col, val)
+        .limit(1);
+      if (checkErr) {
+        lastError = checkErr.message;
+        continue;
+      }
+      if (Array.isArray(still) && still.length > 0) {
+        lastError = 'suppression refusée (droits insuffisants ou dépôt encore référencé)';
+        continue;
+      }
+      notifyRealtimeDataMutated('depots');
+      return { success: true };
     }
-
-    // Or delete by ID
-    const { error } = await client.from(depotTable).delete().eq('id', depotId);
-    if (!error) notifyRealtimeDataMutated('depots');
-    return { success: !error, error: error?.message };
+    return { success: false, error: lastError || 'suppression non confirmée' };
   } catch (err: any) {
     return { success: false, error: err.message };
   }

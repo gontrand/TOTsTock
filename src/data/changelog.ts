@@ -19,6 +19,108 @@ export interface ChangelogEntry {
  */
 export const RECENT_CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: '5.24.6',
+    schemaVersion: '2.10.0',
+    date: '2026-11-29',
+    title: {
+      fr: 'Scan : mise au point de la caméra améliorée',
+      en: 'Scanning: improved camera focus',
+      nl: 'Scannen: verbeterde camerafocus',
+    },
+    highlights: {
+      fr: [
+        'Autofocus continu, exposition et balance des blancs automatiques, résolution Full HD et léger zoom pour des codes-barres plus nets.',
+        'Appuyez sur l\'aperçu de la caméra pour forcer la mise au point sur un point précis ; la lampe torche conserve la netteté.',
+      ],
+      en: [
+        'Continuous autofocus, automatic exposure and white balance, Full HD resolution and a slight zoom for sharper barcodes.',
+        'Tap the camera preview to focus on a specific point; the torch keeps the focus settings.',
+      ],
+      nl: [
+        'Continue autofocus, automatische belichting en witbalans, Full HD-resolutie en lichte zoom voor scherpere barcodes.',
+        'Tik op het camerabeeld om op een bepaald punt scherp te stellen; de zaklamp behoudt de scherpstelling.',
+      ],
+    },
+  },
+  {
+    version: '5.24.5',
+    schemaVersion: '2.10.0',
+    date: '2026-11-28',
+    title: {
+      fr: 'Audit : suppression de dépôt fiabilisée, droits anonymes réduits, documentation alignée',
+      en: 'Audit: reliable depot deletion, reduced anonymous rights, aligned documentation',
+      nl: 'Audit: betrouwbare depotverwijdering, beperkte anonieme rechten, uitgelijnde documentatie',
+    },
+    highlights: {
+      fr: [
+        'La suppression d\'un dépôt n\'est plus annoncée qu\'après confirmation du serveur ; en cas de refus, le dépôt est conservé et l\'erreur est affichée.',
+        'Un dépôt contenant du stock ne peut plus être « détaché » : la migration vers un autre dépôt est obligatoire (stock, mouvements et références inclus).',
+        'Étape SQL 24 : le rôle anonyme n\'a plus qu\'une liste blanche minimale (paramètres publics, plan_limits, log_login_failure) au lieu de lire toutes les tables.',
+        'README et INSTALL.md alignés sur la version courante et les scripts 00 à 25.',
+      ],
+      en: [
+        'Depot deletion is only announced once the server confirms it; if refused, the depot is kept and the error is shown.',
+        'A depot holding stock can no longer be "detached": migration to another depot is mandatory (stock, movements and references included).',
+        'SQL step 24: the anonymous role now only has a minimal whitelist (public settings, plan_limits, log_login_failure) instead of reading every table.',
+        'README and INSTALL.md aligned with the current version and scripts 00 to 25.',
+      ],
+      nl: [
+        'Het verwijderen van een depot wordt pas gemeld nadat de server het bevestigt; bij weigering blijft het depot behouden en wordt de fout getoond.',
+        'Een depot met voorraad kan niet meer worden "losgekoppeld": migratie naar een ander depot is verplicht (voorraad, bewegingen en referenties inbegrepen).',
+        'SQL-stap 24: de anonieme rol heeft nog slechts een minimale whitelist (openbare instellingen, plan_limits, log_login_failure) in plaats van alle tabellen te lezen.',
+        'README en INSTALL.md afgestemd op de huidige versie en scripts 00 tot 25.',
+      ],
+    },
+  },
+  {
+    version: '5.24.4',
+    schemaVersion: '2.10.0',
+    date: '2026-11-28',
+    title: {
+      fr: 'Envoi de code depuis le menu Utilisateurs : retours explicites',
+      en: 'Sending a code from the Users menu: explicit feedback',
+      nl: 'Code versturen vanuit het gebruikersmenu: duidelijke meldingen',
+    },
+    highlights: {
+      fr: [
+        'Le bouton e-mail avertit désormais quand le compte est bloqué, sans compte d\'authentification ou sans adresse valide, au lieu d\'annoncer un envoi qui n\'a pas lieu.',
+        'Le message de succès renvoie vers Paramètres › E-mails › Journal pour vérifier un éventuel échec d\'envoi.',
+      ],
+      en: [
+        'The email button now warns when the account is blocked, has no authentication account or no valid address, instead of announcing a send that never happens.',
+        'The success message points to Settings › Emails › Log to check for a possible send failure.',
+      ],
+      nl: [
+        'De e-mailknop waarschuwt nu wanneer het account geblokkeerd is, geen authenticatieaccount of geen geldig adres heeft, in plaats van een verzending aan te kondigen die niet plaatsvindt.',
+        'De succesmelding verwijst naar Instellingen › E-mails › Logboek om een eventuele verzendfout te controleren.',
+      ],
+    },
+  },
+  {
+    version: '5.24.3',
+    schemaVersion: '2.10.0',
+    date: '2026-11-27',
+    title: {
+      fr: 'Correctif : modification d\'un compte administrateur',
+      en: 'Fix: editing an administrator account',
+      nl: 'Fix: een beheerdersaccount wijzigen',
+    },
+    highlights: {
+      fr: [
+        'Modifier un utilisateur de niveau administrateur (accès implicite à tous les dépôts) ne déclenche plus « Seul un Super Administrateur peut attribuer l\'accès universel ».',
+        'Seul un Super Administrateur peut toujours attribuer explicitement l\'accès à tous les dépôts (*) ; la valeur existante est conservée sinon.',
+      ],
+      en: [
+        'Editing an administrator-level user (implicit access to all depots) no longer raises « Only a Super Administrator can grant universal access ».',
+        'Only a Super Administrator can still explicitly grant access to all depots (*); the existing value is otherwise preserved.',
+      ],
+      nl: [
+        'Een gebruiker op beheerdersniveau (impliciete toegang tot alle depots) wijzigen geeft niet langer de fout « Alleen een Super Administrator kan universele toegang geven ».',
+        'Alleen een Super Administrator kan nog steeds expliciet toegang tot alle depots (*) geven; de bestaande waarde blijft anders behouden.',
+      ],
+    },
+  },
+  {
     version: '5.24.2',
     schemaVersion: '2.10.0',
     date: '2026-11-26',

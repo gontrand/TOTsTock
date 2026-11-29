@@ -139,7 +139,7 @@ import {
   validateLicenseKeyInput,
 } from '../../services/licenseService';
 import { adminResetPassword } from '../../services/adminUsersService';
-import { requestPasswordResetCode } from '../../services/passwordResetService';
+import { requestPasswordResetCode, getAdminResetPreflightError, ADMIN_RESET_SENT_HINT } from '../../services/passwordResetService';
 import { tr } from '../../i18n/dutchTranslator';
 import {
   requestGuardedNavigation,
@@ -171,6 +171,7 @@ import { EdgeFunctionsSetupPanel } from '../../components/EdgeFunctionsSetupPane
 import { EmailSettingsPanel } from '../../components/EmailSettingsPanel';
 import { AboutAppPanel } from '../../components/AboutAppPanel';
 import { DepotHoldersSection, DraftDepotHolder } from '../../components/DepotHoldersSection';
+import { resolveAllowedDepotsOnSave } from '../../utils/userPerms';
 
 interface DesktopSettingsPageProps {
   initialSection?: DesktopSettingsSection;
@@ -822,7 +823,14 @@ export const DesktopSettingsPage: React.FC<DesktopSettingsPageProps> = ({
         role_id: Number(userRoleId),
         department: userDepartment.trim() || undefined,
         is_preparer: userIsPreparer,
-        allowed_depots: userAllDepots ? ['*'] : userAllowedDepots,
+        allowed_depots: resolveAllowedDepotsOnSave({
+          allDepots: userAllDepots,
+          selected: userAllowedDepots,
+          original: editingUserId !== null
+            ? users.find((u) => String(u.id) === String(editingUserId))?.allowed_depots
+            : null,
+          callerRoleId: currentUser?.role_id,
+        }),
       },
       userPin.trim() || undefined
     );
@@ -2930,10 +2938,9 @@ export const DesktopSettingsPage: React.FC<DesktopSettingsPageProps> = ({
                                             type="button"
                                             onClick={async () => {
                                               const cleanEmail = (u.email || '').trim().toLowerCase();
-                                              if (!cleanEmail || !cleanEmail.includes('@')) {
-                                                setErrorMessage(
-                                                  `Impossible d'envoyer un code : l'utilisateur ${u.name} n'a pas d'adresse e-mail configurée.`
-                                                );
+                                              const preflight = getAdminResetPreflightError(u);
+                                              if (preflight) {
+                                                setErrorMessage(preflight);
                                                 return;
                                               }
                                               const client = getClientSupabase(supabaseUrl, supabaseKey);
@@ -2945,9 +2952,7 @@ export const DesktopSettingsPage: React.FC<DesktopSettingsPageProps> = ({
                                               if (!res.success) {
                                                 setErrorMessage(res.message);
                                               } else {
-                                                setSaveMessage(
-                                                  `Code de réinitialisation envoyé par e-mail à ${cleanEmail}.`
-                                                );
+                                                setSaveMessage(`${cleanEmail} — ${ADMIN_RESET_SENT_HINT}`);
                                               }
                                             }}
                                             className={`p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 cursor-pointer ${

@@ -4,7 +4,7 @@ import { SearchableSelect } from './SearchableSelect';
 import { User, Role } from '../types';
 import { generateTrigram } from '../utils/crypto';
 import { adminResetPassword } from '../services/adminUsersService';
-import { requestPasswordResetCode } from '../services/passwordResetService';
+import { requestPasswordResetCode, getAdminResetPreflightError, ADMIN_RESET_SENT_HINT } from '../services/passwordResetService';
 import { getClientSupabase } from '../services/clientSupabase';
 import { shouldWarnPreparerWithoutDepot } from '../services/notificationService';
 import {
@@ -42,6 +42,7 @@ import {
 } from '../data/permissionMatrix';
 import { RECOMMENDED_ROLES_SPEC } from '../data/initialData';
 import { tr } from '../i18n/dutchTranslator';
+import { resolveAllowedDepotsOnSave } from '../utils/userPerms';
 import {
   requestGuardedNavigation,
   scrollToAndFocusForm,
@@ -271,7 +272,14 @@ export const UsersRolesModal: React.FC = () => {
       email: userEmail.trim(),
       department: userDepartment,
       role_id: targetRoleId,
-      allowed_depots: allDepotsAllowed ? ['*'] : userAllowedDepots,
+      allowed_depots: resolveAllowedDepotsOnSave({
+        allDepots: allDepotsAllowed,
+        selected: userAllowedDepots,
+        original: editingUserId !== null
+          ? users.find((u) => String(u.id) === String(editingUserId))?.allowed_depots
+          : null,
+        callerRoleId: currentUser?.role_id,
+      }),
       must_change_pin: userMustChangePin,
       is_preparer: finalIsPreparer,
       binome_id: userBinomeId !== '' ? userBinomeId : null,
@@ -455,14 +463,9 @@ export const UsersRolesModal: React.FC = () => {
       return;
     }
     const cleanEmail = (u.email || '').trim().toLowerCase();
-    if (!cleanEmail || !cleanEmail.includes('@')) {
-      alert(
-        tr(
-          language,
-          `Impossible d'envoyer un code : l'utilisateur ${u.name} n'a pas d'adresse e-mail configurée.`,
-          `Cannot send code: user ${u.name} has no email address configured.`
-        )
-      );
+    const preflight = getAdminResetPreflightError(u);
+    if (preflight) {
+      alert(preflight);
       return;
     }
     const client = getClientSupabase(supabaseUrl, supabaseKey);
@@ -473,11 +476,7 @@ export const UsersRolesModal: React.FC = () => {
     const res = await requestPasswordResetCode(client, cleanEmail);
     alert(
       res.success
-        ? tr(
-            language,
-            `Code de réinitialisation envoyé par e-mail à ${cleanEmail}.`,
-            `Password reset code sent by email to ${cleanEmail}.`
-          )
+        ? `${cleanEmail} — ${ADMIN_RESET_SENT_HINT}`
         : res.message
     );
   };

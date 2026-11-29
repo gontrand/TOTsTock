@@ -6,7 +6,7 @@
 -- =========================================================================
 -- Étape 24 — v5.23.0 : passage 100% permissions (plus de role_id codés en dur
 -- dans les policies RLS) + GRANT standards complets pour service_role,
--- authenticated et anon + seeding des permissions-clés sur les rôles existants.
+-- authenticated (anon : liste blanche minimale) + seeding des permissions-clés sur les rôles existants.
 --
 -- Idempotent : rejouer ce script est sans risque.
 -- =========================================================================
@@ -25,8 +25,32 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO authentic
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO authenticated;
 GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA public TO authenticated;
 
-GRANT SELECT ON ALL TABLES IN SCHEMA public TO anon;
-GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA public TO anon;
+-- anon (visiteur non connecté) : AUCUN droit large. Les droits ci-dessus du v5.23.0
+-- (SELECT sur toutes les tables, EXECUTE sur toutes les fonctions) annulaient le
+-- durcissement des étapes 02/20/21 : ils sont retirés, puis seuls les accès
+-- publics strictement nécessaires sont ré-accordés (liste blanche, idempotent).
+REVOKE ALL ON ALL TABLES    IN SCHEMA public FROM anon;
+REVOKE ALL ON ALL SEQUENCES IN SCHEMA public FROM anon;
+REVOKE ALL ON ALL FUNCTIONS IN SCHEMA public FROM anon;
+
+DO $$
+DECLARE
+  t TEXT;
+  f TEXT;
+BEGIN
+  -- Tables lisibles avant connexion (paramètres publics filtrés par policy RLS)
+  FOREACH t IN ARRAY ARRAY['core_app_settings', 'core_company_settings', 'core_app_compat'] LOOP
+    IF to_regclass('public.' || t) IS NOT NULL THEN
+      EXECUTE format('GRANT SELECT ON TABLE public.%I TO anon', t);
+    END IF;
+  END LOOP;
+  -- Fonctions appelables avant connexion
+  FOREACH f IN ARRAY ARRAY['public.plan_limits(text)', 'public.log_login_failure(text,text,jsonb)'] LOOP
+    IF to_regprocedure(f) IS NOT NULL THEN
+      EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO anon', f);
+    END IF;
+  END LOOP;
+END $$;
 
 ALTER DEFAULT PRIVILEGES IN SCHEMA public
   GRANT ALL ON TABLES TO service_role;
@@ -40,8 +64,11 @@ ALTER DEFAULT PRIVILEGES IN SCHEMA public
   GRANT USAGE, SELECT ON SEQUENCES TO authenticated;
 ALTER DEFAULT PRIVILEGES IN SCHEMA public
   GRANT EXECUTE ON FUNCTIONS TO authenticated, service_role;
+-- Plus aucun privilège par défaut pour anon sur les futurs objets.
 ALTER DEFAULT PRIVILEGES IN SCHEMA public
-  GRANT SELECT ON TABLES TO anon;
+  REVOKE ALL ON TABLES FROM anon;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public
+  REVOKE ALL ON FUNCTIONS FROM anon;
 
 -- -------------------------------------------------------------------------
 -- 2. Seeding des permissions-clés sur les rôles existants

@@ -7,6 +7,7 @@ import {
   openSmartphoneCameraStream,
   prewarmSmartphoneCameraStream,
   attachStreamToVideoElement,
+  getFocusAdvancedConstraints,
 } from '../utils/qrCodeHelper';
 import { useApp } from '../context/AppContext';
 import {
@@ -548,7 +549,7 @@ export const OrdersPreparationModal: React.FC = () => {
     try {
       const nextTorch = !torchEnabled;
       // @ts-expect-error advanced constraint
-      await track.applyConstraints({ advanced: [{ torch: nextTorch }] });
+      await track.applyConstraints({ advanced: [{ ...getFocusAdvancedConstraints(track), torch: nextTorch }] });
       setTorchEnabled(nextTorch);
     } catch (err) {
       console.warn('Torch toggle failed:', err);

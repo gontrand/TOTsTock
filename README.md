@@ -1,4 +1,4 @@
-# TOT Stock — Application de Gestion de Stock & Dépôts (v23 / 5.5.0)
+# TOT Stock — Application de Gestion de Stock & Dépôts (version 5.24.6)
 
 > **VERSION BÊTA — Copyright © 2026 Gontrand NYUNG. Tous droits réservés.** Logiciel propriétaire : toute copie, distribution ou ingénierie inverse est interdite sans accord écrit. Utilisation réservée aux testeurs ayant signé le « Contrat de mise en test – Partenariat TOT Stock ». Voir `LICENSE.md`.
 
@@ -60,12 +60,20 @@ bash scripts/build-apk.sh
 - `npm test` : Exécute la suite de tests unitaires Vitest (alignement de `plan_limits`, synchronisation des migrations générées, tests hors ligne de `tot-install` et non-divulgation des secrets).
 - `npm run build` : Exécute `npm run check:version`, `npm run build:sql`, puis compile l'application web avec Vite.
 
+## État de la version (5.24.6)
+
+- **Schéma SQL client** : étapes `00` à `25` (`dist/install.sql`, rejouable sans risque) ; `07_app_compat.sql` s'exécute toujours en dernier.
+- **Droits** : modèle 100 % permissions (seul le rôle 0 est Super Administrateur). Le rôle PostgreSQL `anon` n'a qu'une liste blanche minimale (paramètres publics, `plan_limits`, `log_login_failure`).
+- **Dépôts** : la suppression d'un dépôt contenant du stock impose une **migration vers un autre dépôt** (RPC `migrate_depot_content`) et n'est confirmée qu'après réponse du serveur. Suppression multiple de références : RPC `delete_products_bulk`.
+- **Langues** : français, anglais, néerlandais.
+- Historique complet : voir `src/data/changelog.ts` (écran « À propos »).
+
 ## Installation et mise à jour de la base client Supabase
 
 Consultez [`supabase-client/INSTALL.md`](./supabase-client/INSTALL.md) pour les 3 méthodes d'installation :
 1. **Méthode A (recommandée)** : `npm run install:tot` (ou `npm run install:tot -- --update` pour une mise à jour).
 2. **Méthode B** : CLI Supabase (`npx supabase db push` et `npx supabase functions deploy`).
-3. **Méthode C** : Interface web Supabase avec `dist/install.sql` et `dist/functions/*.single.ts` (ou copie individuelle des scripts `01_auth_link.sql` à `08_print_jobs.sql` depuis l'assistant d'installation intégré : `01` → `08` puis `07` pour tout rejouer, ou seulement `08_print_jobs.sql` sur une base déjà en `1.0.0` pour passer le schéma à `1.1.0` et activer le Poste d'impression).
+3. **Méthode C** : Interface web Supabase avec `dist/install.sql` et `dist/functions/*.single.ts` (ou copie individuelle des scripts de `supabase-client/` dans l'ordre de `INSTALL.md` — `00` → `25`, puis `07` en dernier — pour tout rejouer, ou seulement `08_print_jobs.sql` sur une base déjà en `1.0.0` pour passer le schéma à `1.1.0` et activer le Poste d'impression).
 
 
 ## Formules de licence (`plan_limits`)

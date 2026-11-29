@@ -50,6 +50,7 @@ import {
   decodeBarcodeFromCanvas,
   openSmartphoneCameraStream,
   attachStreamToVideoElement,
+  getFocusAdvancedConstraints,
   registerWakeLock,
 } from '../utils/qrCodeHelper';
 import {
@@ -653,7 +654,7 @@ export const ScannerPickingMode: React.FC = () => {
     try {
       const next = !torchEnabled;
       // @ts-expect-error torch constraint
-      await track.applyConstraints({ advanced: [{ torch: next }] });
+      await track.applyConstraints({ advanced: [{ ...getFocusAdvancedConstraints(track), torch: next }] });
       setTorchEnabled(next);
     } catch {
       // ignore if unsupported

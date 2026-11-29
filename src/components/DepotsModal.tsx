@@ -473,7 +473,7 @@ export const DepotsModal: React.FC = () => {
 
     let reassignTo: string | undefined = undefined;
     if (affectedCount > 0) {
-      reassignTo = reassignAction === 'transfer' ? targetTransferDepot : '';
+      reassignTo = targetTransferDepot;
     }
 
     const res = await deleteDepot(depotToDelete.id, reassignTo);
