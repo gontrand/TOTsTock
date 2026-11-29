@@ -34,3 +34,19 @@ describe('v5.25.0 — caméras arrière uniquement', () => {
     expect(modal).toContain('!isFrontCameraLabel(d.label)');
   });
 });
+
+describe('v5.25.1 — détection de la caméra selfie sur tous les Android', () => {
+  const mk = (settings: any, caps: any, label = ''): any => ({
+    getVideoTracks: () => [{ label, getSettings: () => settings, getCapabilities: () => caps }],
+  });
+  it('utilise les capacités quand facingMode est absent des réglages', () => {
+    expect(isFrontFacingStream(mk({}, { facingMode: ['user'] }))).toBe(true);
+    expect(isFrontFacingStream(mk({}, { facingMode: ['environment'] }))).toBe(false);
+  });
+  it('reconnaît des libellés de fabricants / langues variés', () => {
+    for (const l of ['Front Camera', 'Caméra frontale', 'Frontkamera', 'Voorzijde camera', '前置摄像头', '전면 카메라', 'camera2 1, facing front'])
+      expect(isFrontCameraLabel(l)).toBe(true);
+    for (const l of ['Back Camera', 'camera2 0, facing back', 'Caméra arrière', 'Rear Camera', 'Hauptkamera', '后置摄像头'])
+      expect(isFrontCameraLabel(l)).toBe(false);
+  });
+});

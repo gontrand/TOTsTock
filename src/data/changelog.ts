@@ -19,6 +19,30 @@ export interface ChangelogEntry {
  */
 export const RECENT_CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: '5.25.1',
+    schemaVersion: '2.10.0',
+    date: '2026-11-29',
+    title: {
+      fr: 'Scan : détection de la caméra selfie fiable sur tous les Android',
+      en: 'Scanning: reliable selfie camera detection on all Android phones',
+      nl: 'Scannen: betrouwbare selfiecameradetectie op alle Android-toestellen',
+    },
+    highlights: {
+      fr: [
+        'La caméra selfie est détectée via les réglages, les capacités du capteur puis le nom, pour les WebView qui ne renseignent pas l\'orientation.',
+        'Libellés de caméras frontales reconnus pour de nombreux fabricants et langues (FR, EN, NL, DE, ES, IT, ZH, KO, JA…).',
+      ],
+      en: [
+        'The selfie camera is detected through settings, sensor capabilities, then name, for WebViews that do not report orientation.',
+        'Front camera labels recognised for many manufacturers and languages (FR, EN, NL, DE, ES, IT, ZH, KO, JA…).',
+      ],
+      nl: [
+        'De selfiecamera wordt herkend via instellingen, sensorcapaciteiten en daarna naam, voor WebViews die de oriëntatie niet doorgeven.',
+        'Labels van frontcamera\'s worden herkend voor veel fabrikanten en talen (FR, EN, NL, DE, ES, IT, ZH, KO, JA…).',
+      ],
+    },
+  },
+  {
     version: '5.25.0',
     schemaVersion: '2.10.0',
     date: '2026-11-29',

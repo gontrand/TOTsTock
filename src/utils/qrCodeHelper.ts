@@ -432,21 +432,31 @@ function isStreamLive(stream: MediaStream | null): stream is MediaStream {
  * Stops a camera stream safely without killing a fresh stream that was just prewarmed
  * within the last 400ms by a user tap gesture.
  */
-const FRONT_CAMERA_LABEL = /front|user|selfie|facetime|avant|frontal|face\s*cam/i;
+// Libellés de caméras frontales selon les fabricants / langues (Samsung, Xiaomi, Huawei, Oppo, Vivo, Pixel, Fairphone…)
+const FRONT_CAMERA_LABEL =
+  /front|user|selfie|facetime|face\s*cam|\bavant\b|frontal|frontale|frontkamera|vorne|voorzijde|voorkant|anteriore|delantera|frontal|前置|自拍|전면|フロント|передн|ön\s*kamera|aan de voorkant/i;
 
 /** Vrai si le libellé d'un périphérique vidéo désigne une caméra frontale (selfie). */
 export function isFrontCameraLabel(label?: string | null): boolean {
   return Boolean(label && FRONT_CAMERA_LABEL.test(label));
 }
 
-/** Vrai si la piste vidéo du flux est une caméra frontale (selfie). */
+/** Vrai si la piste vidéo du flux est une caméra frontale (selfie). Combine settings, capacités et libellé. */
 export function isFrontFacingStream(stream?: MediaStream | null): boolean {
   try {
     const track = stream?.getVideoTracks?.()[0];
     if (!track) return false;
     const facing = track.getSettings?.().facingMode;
     if (facing === 'user') return true;
-    return !facing && isFrontCameraLabel(track.label);
+    if (facing === 'environment') return false;
+    // facingMode absent des réglages (certaines WebView Android) : on regarde les capacités puis le libellé
+    const caps: any = typeof track.getCapabilities === 'function' ? track.getCapabilities() : null;
+    const capFacing: unknown = caps?.facingMode;
+    if (Array.isArray(capFacing) && capFacing.length > 0) {
+      if (capFacing.includes('user') && !capFacing.includes('environment')) return true;
+      if (capFacing.includes('environment')) return false;
+    }
+    return isFrontCameraLabel(track.label);
   } catch {
     return false;
   }
