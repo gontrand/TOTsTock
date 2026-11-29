@@ -1,4 +1,4 @@
-# TOT Stock — Application de Gestion de Stock & Dépôts (version 5.27.4)
+# TOT Stock — Application de Gestion de Stock & Dépôts (version 5.27.5)
 
 > **VERSION BÊTA — Copyright © 2026 Gontrand NYUNG. Tous droits réservés.** Logiciel propriétaire : toute copie, distribution ou ingénierie inverse est interdite sans accord écrit. Utilisation réservée aux testeurs ayant signé le « Contrat de mise en test – Partenariat TOT Stock ». Voir `LICENSE.md`.
 
@@ -60,7 +60,7 @@ bash scripts/build-apk.sh
 - `npm test` : Exécute la suite de tests unitaires Vitest (alignement de `plan_limits`, synchronisation des migrations générées, tests hors ligne de `tot-install` et non-divulgation des secrets).
 - `npm run build` : Exécute `npm run check:version`, `npm run build:sql`, puis compile l'application web avec Vite.
 
-## État de la version (5.27.4)
+## État de la version (5.27.5)
 
 - **Schéma SQL client** : étapes `00` à `25` (`dist/install.sql`, rejouable sans risque) ; `07_app_compat.sql` s'exécute toujours en dernier.
 - **Droits** : modèle 100 % permissions (seul le rôle 0 est Super Administrateur). Le rôle PostgreSQL `anon` n'a qu'une liste blanche minimale (paramètres publics, `plan_limits`, `log_login_failure`).

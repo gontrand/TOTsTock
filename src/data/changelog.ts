@@ -19,6 +19,30 @@ export interface ChangelogEntry {
  */
 export const RECENT_CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: '5.27.5',
+    schemaVersion: '2.10.0',
+    date: '2026-11-29',
+    title: {
+      fr: 'Correctif : tests d’intégration continue et lecture du stockage',
+      en: 'Fix: continuous-integration tests and storage reading',
+      nl: 'Fix: continue-integratietests en uitlezen van opslag',
+    },
+    highlights: {
+      fr: [
+        'La lecture du stockage local ne plante plus dans un environnement sans navigateur (tests, démarrage précoce).',
+        'Tests rendus indépendants du système (fins de ligne Windows) : la construction passe sur Windows, macOS et Linux.',
+      ],
+      en: [
+        'Reading local storage no longer crashes in a browserless environment (tests, early startup).',
+        'Tests made OS-independent (Windows line endings): the build passes on Windows, macOS and Linux.',
+      ],
+      nl: [
+        'Het lezen van lokale opslag crasht niet meer in een omgeving zonder browser (tests, vroege start).',
+        'Tests onafhankelijk van het besturingssysteem (Windows-regeleinden): de build slaagt op Windows, macOS en Linux.',
+      ],
+    },
+  },
+  {
     version: '5.27.4',
     schemaVersion: '2.10.0',
     date: '2026-11-29',

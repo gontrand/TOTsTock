@@ -896,12 +896,13 @@ export async function initNativeLocalCryptoIfAvailable(
  */
 export function readSensitiveLocalStorageSync(
   storageKey: string,
-  storage: Storage = localStorage
+  storage: Storage | undefined = typeof localStorage !== 'undefined' ? localStorage : undefined
 ): string | null {
   try {
     if (decryptedMemoryMirror.has(storageKey)) {
       return decryptedMemoryMirror.get(storageKey)!;
     }
+    if (!storage) return null;
     const raw = storage.getItem(storageKey);
     if (raw === null) return null;
     if (isEncryptedEnvelopeString(raw)) {

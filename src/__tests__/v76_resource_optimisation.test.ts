@@ -16,7 +16,7 @@ describe('v5.27.4 — économie de données, batterie et mémoire', () => {
     expect(read('src/desktop/pages/DesktopSettingsPage.tsx')).toContain('useInactivityRemaining()');
   });
   it('les relectures périodiques de transferts et de postes d’impression mobiles se mettent en pause en arrière-plan', () => {
-    expect(read('src/context/AppContext.tsx')).toContain('visibleInterval(() => {\n      refreshTransfers()');
+    expect(read('src/context/AppContext.tsx')).toMatch(/visibleInterval\(\(\) => \{\s*refreshTransfers\(\)/);
     expect(read('src/components/ScannerPickingMode.tsx')).toContain('visibleInterval(refreshPrintStations, 15000)');
     expect(read('src/utils/visibleInterval.ts')).toContain("document.visibilityState === 'visible'");
   });
