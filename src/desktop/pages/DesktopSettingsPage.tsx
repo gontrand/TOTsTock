@@ -50,6 +50,7 @@ import {
   X,
   XCircle,
 } from 'lucide-react';
+import { useInactivityRemaining } from '../../services/inactivityRemainingStore';
 import { useApp } from '../../context/AppContext';
 import {
   Department,
@@ -391,10 +392,11 @@ export const DesktopSettingsPage: React.FC<DesktopSettingsPageProps> = ({
     wipeDeviceAndSignOut,
     autoLogoutMinutes,
     setAutoLogoutMinutes,
-    inactivityRemainingSeconds,
+    inactivityRemainingSeconds: inactivityRemainingFallback,
     language,
     t,
   } = useApp();
+  const liveInactivityRemaining = useInactivityRemaining();
 
   const [section, setSection] = useState<DesktopSettingsSection>(initialSection);
   const [sysSettings, setSysSettings] = useState<DesktopSystemSettings>(
@@ -1875,7 +1877,7 @@ export const DesktopSettingsPage: React.FC<DesktopSettingsPageProps> = ({
                       ]
                     : []),
                 ];
-                const remSec = inactivityRemainingSeconds ?? effectiveIdleMinutes * 60;
+                const remSec = liveInactivityRemaining ?? inactivityRemainingFallback ?? effectiveIdleMinutes * 60;
                 const remMinStr =
                   effectiveIdleMinutes > 0
                     ? `${Math.floor(remSec / 60)}m ${String(remSec % 60).padStart(2, '0')}s`

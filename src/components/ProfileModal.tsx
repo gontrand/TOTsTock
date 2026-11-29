@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { tr } from '../i18n/dutchTranslator';
+import { useInactivityRemaining } from '../services/inactivityRemainingStore';
 import { useApp } from '../context/AppContext';
 import { X, User, Lock, CheckCircle, Shield, Clock, LogOut, Smartphone, Sparkles, Volume2, VolumeX, Trash2, Scan, Bell } from 'lucide-react';
 import {
@@ -58,7 +59,7 @@ export const ProfileModal: React.FC = () => {
     roles,
     autoLogoutMinutes,
     setAutoLogoutMinutes,
-    inactivityRemainingSeconds,
+    inactivityRemainingSeconds: inactivityRemainingFallback,
     settings,
     logout,
     wipeDeviceAndSignOut,
@@ -66,6 +67,7 @@ export const ProfileModal: React.FC = () => {
     language,
     t,
   } = useApp();
+  const liveInactivityRemaining = useInactivityRemaining();
 
   const [oldPin, setOldPin] = useState('');
   const [newPin, setNewPin] = useState('');
@@ -506,7 +508,7 @@ export const ProfileModal: React.FC = () => {
               ? [{ label: tr(language, 'Désactivé', 'Disabled', 'Uitgeschakeld'), val: 0 }]
               : []),
           ];
-          const remSec = inactivityRemainingSeconds ?? effectiveIdleMinutes * 60;
+          const remSec = liveInactivityRemaining ?? inactivityRemainingFallback ?? effectiveIdleMinutes * 60;
           const remMinStr =
             effectiveIdleMinutes > 0
               ? `${Math.floor(remSec / 60)}m ${String(remSec % 60).padStart(2, '0')}s`

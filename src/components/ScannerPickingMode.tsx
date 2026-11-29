@@ -1,3 +1,4 @@
+import { visibleInterval } from '../utils/visibleInterval';
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { CameraZoomControl } from './CameraZoomControl';
 import QRCode from 'qrcode';
@@ -484,8 +485,7 @@ export const ScannerPickingMode: React.FC = () => {
   useEffect(() => {
     if (!scannerPickingModeOpen || !canPrintLabels) return;
     refreshPrintStations();
-    const timer = window.setInterval(refreshPrintStations, 15000);
-    return () => window.clearInterval(timer);
+    return visibleInterval(refreshPrintStations, 15000);
   }, [scannerPickingModeOpen, canPrintLabels, refreshPrintStations]);
 
   // Poll active print job status until DONE / FAILED / CANCELLED

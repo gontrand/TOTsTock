@@ -19,6 +19,81 @@ export interface ChangelogEntry {
  */
 export const RECENT_CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: '5.27.4',
+    schemaVersion: '2.10.0',
+    date: '2026-11-29',
+    title: {
+      fr: 'Moins de données, de batterie et de mémoire',
+      en: 'Less data, battery and memory',
+      nl: 'Minder data, batterij en geheugen',
+    },
+    highlights: {
+      fr: [
+        'L’application ne se redessine plus chaque seconde au repos (compte à rebours d’inactivité isolé) : batterie et processeur ménagés.',
+        'Transferts et postes d’impression mobiles en pause quand l’écran est caché ; le temps réel ignore les journaux (audit, connexions, e-mails) et évite des synchronisations inutiles.',
+        'Pages PC lourdes et fenêtres d’administration chargées à la demande : démarrage plus léger. Le scanner reste chargé d’emblée. Logo allégé (169 → 77 Ko).',
+      ],
+      en: [
+        'The app no longer repaints every second while idle (inactivity countdown isolated): saves battery and CPU.',
+        'Transfers and mobile print stations pause while the screen is hidden; realtime ignores logs (audit, sign-ins, e-mails) and avoids useless syncs.',
+        'Heavy PC pages and admin windows load on demand: lighter startup. The scanner stays preloaded. Lighter logo (169 → 77 KB).',
+      ],
+      nl: [
+        'De app hertekent niet meer elke seconde in rust (afteller voor inactiviteit afgezonderd): spaart batterij en processor.',
+        'Overdrachten en mobiele afdrukstations pauzeren bij verborgen scherm; realtime negeert logboeken (audit, aanmeldingen, e-mails) en vermijdt nutteloze synchronisaties.',
+        'Zware pc-pagina’s en beheervensters laden op aanvraag: lichtere start. De scanner blijft vooraf geladen. Lichter logo (169 → 77 KB).',
+      ],
+    },
+  },
+  {
+    version: '5.27.3',
+    schemaVersion: '2.10.0',
+    date: '2026-11-29',
+    title: {
+      fr: 'Message d’accueil et journal accessible depuis le tableau de bord PC',
+      en: 'Greeting message and audit log reachable from the PC dashboard',
+      nl: 'Welkomstbericht en logboek bereikbaar vanaf het pc-dashboard',
+    },
+    highlights: {
+      fr: [
+        'Bandeau d’une minute (fermable d’un clic) à la connexion : « Bienvenue Prénom sur TOT Stock » la première fois, puis « Bonjour Prénom » (« Bonsoir » après 18 h).',
+        'Sur PC, « Voir tout le journal » ouvre enfin le Journal d’audit (ou Mouvements sans permission d’audit).',
+      ],
+      en: [
+        'One-minute banner (click to dismiss) at sign-in: « Welcome Name to TOT Stock » the first time, then « Hello Name » (« Good evening » after 6 pm).',
+        'On PC, « See full log » now opens the Audit log (or Movements without the audit permission).',
+      ],
+      nl: [
+        'Banner van één minuut (sluit met een klik) bij het aanmelden: « Welkom Naam bij TOT Stock » de eerste keer, daarna « Hallo Naam » (« Goedenavond » na 18 u).',
+        'Op pc opent « Volledig logboek bekijken » nu het Auditlogboek (of Bewegingen zonder auditrecht).',
+      ],
+    },
+  },
+  {
+    version: '5.27.2',
+    schemaVersion: '2.10.0',
+    date: '2026-11-29',
+    title: {
+      fr: 'Journal d’audit : connexion serveur fiabilisée',
+      en: 'Audit log: reliable server connection',
+      nl: 'Auditlogboek: betrouwbare serververbinding',
+    },
+    highlights: {
+      fr: [
+        'Le journal d’audit serveur n’affiche plus « Base Supabase non connectée » alors que l’application est connectée (stockage local chiffré, Electron et APK).',
+        'Tous les écrans utilisant le client serveur sans paramètre reprennent la configuration active de l’application.',
+      ],
+      en: [
+        'The server audit log no longer shows « Supabase database not connected » while the app is connected (encrypted local storage, Electron and APK).',
+        'Every screen using the server client without parameters now reuses the app’s active configuration.',
+      ],
+      nl: [
+        'Het serverauditlogboek toont niet langer « Supabase-database niet verbonden » terwijl de app verbonden is (versleutelde lokale opslag, Electron en APK).',
+        'Alle schermen die de serverclient zonder parameters gebruiken, hergebruiken nu de actieve configuratie van de app.',
+      ],
+    },
+  },
+  {
     version: '5.27.1',
     schemaVersion: '2.10.0',
     date: '2026-11-29',

@@ -33,23 +33,14 @@ import { ProductFormModal } from './components/ProductFormModal';
 import { ScannerModal } from './components/ScannerModal';
 import { BatchCartModal } from './components/BatchCartModal';
 import { ActionSheet } from './components/ActionSheet';
-import { DepartmentsProjectsModal } from './components/DepartmentsProjectsModal';
-import { UsersRolesModal } from './components/UsersRolesModal';
-import { CategoriesModal } from './components/CategoriesModal';
-import { DepotsModal } from './components/DepotsModal';
-import { EmailReportsModal } from './components/EmailReportsModal';
-import { SmtpSettingsModal } from './components/SmtpSettingsModal';
-import { CompanySetupModal } from './components/CompanySetupModal';
-import { QrConfigGenModal } from './components/QrConfigGenModal';
 import { ProfileModal } from './components/ProfileModal';
 import { NotificationsModal } from './components/NotificationsModal';
 import { AppInfoModal } from './components/AppInfoModal';
 import { ReleaseNotesModal } from './components/ReleaseNotesModal';
+import { GreetingBanner } from './components/GreetingBanner';
 import { PrintLabelsModal } from './components/PrintLabelsModal';
 import { PrintStationPanel } from './components/PrintStationPanel';
 import { InventoryAuditModal } from './components/InventoryAuditModal';
-import { DiagnosticModal } from './components/DiagnosticModal';
-import { DocumentationModal } from './components/DocumentationModal';
 import { MaterialOrdersModal } from './components/MaterialOrdersModal';
 import { OrdersPreparationModal } from './components/OrdersPreparationModal';
 import { ScannerPickingMode } from './components/ScannerPickingMode';
@@ -60,6 +51,19 @@ import { DesktopWorkspace } from './desktop/DesktopWorkspace';
 import { UnsavedChangesModal } from './components/UnsavedChangesModal';
 import { StockTransferModal } from './components/StockTransferModal';
 import { TransfersValidationPanel } from './components/TransfersValidationPanel';
+import { lazyModal } from './utils/lazyNamed';
+
+// Fenêtres d'administration chargées à la demande (démarrage plus léger, moins de mémoire)
+const DocumentationModal = lazyModal(() => import('./components/DocumentationModal'), 'DocumentationModal');
+const CompanySetupModal = lazyModal(() => import('./components/CompanySetupModal'), 'CompanySetupModal');
+const UsersRolesModal = lazyModal(() => import('./components/UsersRolesModal'), 'UsersRolesModal');
+const EmailReportsModal = lazyModal(() => import('./components/EmailReportsModal'), 'EmailReportsModal');
+const SmtpSettingsModal = lazyModal(() => import('./components/SmtpSettingsModal'), 'SmtpSettingsModal');
+const QrConfigGenModal = lazyModal(() => import('./components/QrConfigGenModal'), 'QrConfigGenModal');
+const DiagnosticModal = lazyModal(() => import('./components/DiagnosticModal'), 'DiagnosticModal');
+const DepotsModal = lazyModal(() => import('./components/DepotsModal'), 'DepotsModal');
+const DepartmentsProjectsModal = lazyModal(() => import('./components/DepartmentsProjectsModal'), 'DepartmentsProjectsModal');
+const CategoriesModal = lazyModal(() => import('./components/CategoriesModal'), 'CategoriesModal');
 
 const MainLayout: React.FC = () => {
   const desktopInlinePanelActive = useDesktopInlinePanelActive();
@@ -177,6 +181,7 @@ const MainLayout: React.FC = () => {
   if (layoutMode === 'desktop' && currentUser && !isBlockedByCompat) {
     return (
       <>
+        <GreetingBanner />
         {inactivityWarning?.active && (
           <div
             role="alert"
@@ -637,6 +642,7 @@ const MainLayout: React.FC = () => {
         {notificationsModalOpen && <NotificationsModal />}
         {appInfoModalOpen && <AppInfoModal />}
         {releaseNotesModalOpen && <ReleaseNotesModal />}
+        {currentUser && <GreetingBanner />}
         {printLabelsModal?.open && <PrintLabelsModal />}
         {printStationModalOpen && <PrintStationPanel />}
         {inventoryAuditModalOpen && <InventoryAuditModal />}

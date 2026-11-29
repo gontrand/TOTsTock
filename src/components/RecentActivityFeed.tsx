@@ -39,9 +39,11 @@ import {
 interface RecentActivityFeedProps {
   customMovements?: StockMovement[];
   scopeLabel?: string;
+  /** Remplace la navigation par défaut (onglet mobile « Mouvements ») — utilisé par l'interface bureau. */
+  onSeeAll?: () => void;
 }
 
-export const RecentActivityFeed: React.FC<RecentActivityFeedProps> = ({ customMovements, scopeLabel }) => {
+export const RecentActivityFeed: React.FC<RecentActivityFeedProps> = ({ customMovements, scopeLabel, onSeeAll }) => {
   const {
     movements: defaultMovements,
     products,
@@ -684,7 +686,8 @@ export const RecentActivityFeed: React.FC<RecentActivityFeedProps> = ({ customMo
 
           <button
             type="button"
-            onClick={() => setActiveTab('movements')}
+            onClick={() => (onSeeAll ? onSeeAll() : setActiveTab('movements'))}
+            data-testid="activity-see-all"
             className="text-xs font-bold text-orange-600 hover:text-orange-700 flex items-center gap-0.5 cursor-pointer px-2 py-1 shrink-0 relative z-20"
           >
             <span className="relative z-10">{t('dash_see_all')}</span>

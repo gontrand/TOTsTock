@@ -180,7 +180,10 @@ import {
   validateSupabaseAnonKey,
   purgeStoredDangerousSupabaseKey,
   isDangerousSupabaseKey,
+  setRuntimeSupabaseConfig,
 } from '../services/clientSupabase';
+import { visibleInterval } from '../utils/visibleInterval';
+import { setInactivityRemaining } from '../services/inactivityRemainingStore';
 import {
   configureUserPreferencesSync,
   getUserPreference,
@@ -695,6 +698,16 @@ const AppContext = createContext<AppContextType | undefined>(undefined);
 
 const LOCAL_PREFIX = 'tot_inv_';
 
+const REALTIME_IGNORED_TABLES: ReadonlySet<string> = new Set<string>([
+  TABLES.auditLogs,
+  TABLES.loginLogs,
+  TABLES.processedOperations,
+  TABLES.mailLog,
+  TABLES.passwordResets,
+  TABLES.printJobs,
+  TABLES.printStations,
+]);
+
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   // Theme (centralized through userPreferencesService)
   const [theme, setTheme] = useState<'light' | 'dark'>(() => {
@@ -793,6 +806,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const isSupabaseConnected = Boolean(supabaseUrl && supabaseKey);
   const supabaseConfig = useMemo(() => ({ url: supabaseUrl, key: supabaseKey }), [supabaseUrl, supabaseKey]);
+  // Publie la configuration active pour les services appelant getClientSupabase() sans argument
+  setRuntimeSupabaseConfig(supabaseUrl, supabaseKey);
   const [pendingScannedConfig, setPendingScannedConfig] = useState<{
     url: string;
     key: string;
@@ -2730,7 +2745,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           .on('broadcast', { event: 'tot_data_mutated' }, () => {
             scheduleDebouncedSync();
           })
-          .on('postgres_changes', { event: '*', schema: 'public' }, () => {
+          .on('postgres_changes', { event: '*', schema: 'public' }, (payload: any) => {
+            // Les écritures de journaux (audit, connexions, e-mails, impression…) ne changent pas les données
+            // synchronisées : inutile de relancer une synchronisation pour elles.
+            if (payload?.table && REALTIME_IGNORED_TABLES.has(payload.table)) return;
             scheduleDebouncedSync();
           })
           .subscribe()
@@ -3043,9 +3061,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const lastActivityRef = useRef<number>(Date.now());
   const watchdogRef = useRef<InactivityWatchdog | null>(null);
-  const [inactivityRemainingSeconds, setInactivityRemainingSeconds] = useState<number>(
+  const [inactivityRemainingSeconds, setInactivityRemainingSecondsState] = useState<number>(
     effectiveAutoLogoutMinutes * 60
   );
+  // Valeur exacte (chaque seconde) dans un store externe ; l'état React du contexte n'est mis à jour que par
+  // paliers de 60 s afin de ne pas re-rendre toute l'application chaque seconde.
+  const lastPublishedInactivityRef = useRef<number>(effectiveAutoLogoutMinutes * 60);
+  const setInactivityRemainingSeconds = useCallback((seconds: number) => {
+    setInactivityRemaining(seconds);
+    if (Math.abs(seconds - lastPublishedInactivityRef.current) >= 60) {
+      lastPublishedInactivityRef.current = seconds;
+      setInactivityRemainingSecondsState(seconds);
+    }
+  }, []);
   const [inactivityWarning, setInactivityWarning] = useState<{
     active: boolean;
     remainingSeconds: number;
@@ -4882,10 +4910,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   useEffect(() => {
     if (!supabaseUrl || !supabaseKey) return;
     refreshTransfers().catch(() => {});
-    const timer = setInterval(() => {
+    return visibleInterval(() => {
       refreshTransfers().catch(() => {});
     }, 30 * 1000);
-    return () => clearInterval(timer);
   }, [supabaseUrl, supabaseKey, refreshTransfers]);
 
   // v59 Section 5 : Vérification des transferts > 7 jours à remettre en stock au démarrage et toutes les heures

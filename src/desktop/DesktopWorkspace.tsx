@@ -1,14 +1,8 @@
+import { lazyNamed } from '../utils/lazyNamed';
 import React, { useEffect, useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { DesktopShell } from './DesktopShell';
-import { DesktopAuditPage } from './pages/DesktopAuditPage';
-import { DesktopAuditLogPage } from './pages/DesktopAuditLogPage';
-import { DesktopMovementsPage } from './pages/DesktopMovementsPage';
-import { DesktopOrdersPage } from './pages/DesktopOrdersPage';
-import { DesktopPreparationPage } from './pages/DesktopPreparationPage';
 import { DesktopPrintStationPage } from './pages/DesktopPrintStationPage';
-import { DesktopReportsPage } from './pages/DesktopReportsPage';
-import { DesktopSettingsPage } from './pages/DesktopSettingsPage';
 import { DesktopCsvImportModal } from './components/DesktopCsvImportModal';
 import { DesktopPrintLabelsDialog } from './components/DesktopPrintLabelsDialog';
 import { DESKTOP_LAST_PAGE_KEY } from './types';
@@ -17,6 +11,15 @@ import {
   isDesktopApp,
   triggerDesktopSystemNotification,
 } from '../services/desktopBridge';
+
+// Chargement différé des pages lourdes : le démarrage ne charge que le tableau de bord et l'inventaire.
+const DesktopAuditPage = lazyNamed(() => import('./pages/DesktopAuditPage'), 'DesktopAuditPage');
+const DesktopAuditLogPage = lazyNamed(() => import('./pages/DesktopAuditLogPage'), 'DesktopAuditLogPage');
+const DesktopMovementsPage = lazyNamed(() => import('./pages/DesktopMovementsPage'), 'DesktopMovementsPage');
+const DesktopOrdersPage = lazyNamed(() => import('./pages/DesktopOrdersPage'), 'DesktopOrdersPage');
+const DesktopPreparationPage = lazyNamed(() => import('./pages/DesktopPreparationPage'), 'DesktopPreparationPage');
+const DesktopReportsPage = lazyNamed(() => import('./pages/DesktopReportsPage'), 'DesktopReportsPage');
+const DesktopSettingsPage = lazyNamed(() => import('./pages/DesktopSettingsPage'), 'DesktopSettingsPage');
 
 export const DesktopWorkspace: React.FC = () => {
   const {

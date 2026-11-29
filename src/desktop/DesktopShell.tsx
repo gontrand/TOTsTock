@@ -1,3 +1,4 @@
+import { lazyNamed } from '../utils/lazyNamed';
 import React, { useEffect, useState } from 'react';
 import { BetaBadge } from '../components/LegalTerms';
 import {
@@ -46,9 +47,6 @@ import {
 import { DesktopDashboardPage } from './pages/DesktopDashboardPage';
 import { DesktopInventoryPage } from './pages/DesktopInventoryPage';
 import { SearchableSelect } from '../components/SearchableSelect';
-import { DesktopReportsPage } from './pages/DesktopReportsPage';
-import { DesktopAuditLogPage } from './pages/DesktopAuditLogPage';
-import { DesktopTransfersPage } from './pages/DesktopTransfersPage';
 import { DesktopCommandPalette } from './components/DesktopCommandPalette';
 import { DesktopShortcutsModal } from './components/DesktopShortcutsModal';
 import { requestGuardedNavigation } from '../services/unsavedChangesGuard';
@@ -97,6 +95,10 @@ import {
   QrCode,
   X,
 } from 'lucide-react';
+
+const DesktopReportsPage = lazyNamed(() => import('./pages/DesktopReportsPage'), 'DesktopReportsPage');
+const DesktopAuditLogPage = lazyNamed(() => import('./pages/DesktopAuditLogPage'), 'DesktopAuditLogPage');
+const DesktopTransfersPage = lazyNamed(() => import('./pages/DesktopTransfersPage'), 'DesktopTransfersPage');
 
 interface DesktopShellProps {
   renderAuditPage?: (props: { globalDepotFilter: string }) => React.ReactNode;
@@ -1989,6 +1991,13 @@ export const DesktopShell: React.FC<DesktopShellProps> = ({
 
         {/* Page Viewport */}
         <main className="flex-1 min-h-0 w-full overflow-y-auto overflow-x-hidden">
+          <React.Suspense
+            fallback={
+              <div role="status" className="p-6 text-sm text-slate-500 dark:text-slate-400">
+                {tr(language, 'Chargement…', 'Loading…', 'Laden…')}
+              </div>
+            }
+          >
           {activePage === 'dashboard' && (
             <DesktopDashboardPage
               onNavigatePage={(p) => handleNavigatePage(p)}
@@ -2061,6 +2070,7 @@ export const DesktopShell: React.FC<DesktopShellProps> = ({
                 onChangeSection: setSettingsSection,
               })
             ) : null)}
+          </React.Suspense>
         </main>
       </div>
 

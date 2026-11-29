@@ -36,7 +36,7 @@ export const DesktopDashboardPage: React.FC<DesktopDashboardPageProps> = ({
   onNavigatePage,
   onOpenProductDetail,
 }) => {
-  const { currentUser, departments, language } = useApp();
+  const { currentUser, departments, language, userHasPermission } = useApp();
   const {
     userDept,
     role,
@@ -662,7 +662,11 @@ export const DesktopDashboardPage: React.FC<DesktopDashboardPageProps> = ({
         {/* Right 4 columns: Recent Activity Feed */}
         <div className="col-span-4">
           <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
-            <RecentActivityFeed />
+            <RecentActivityFeed
+              onSeeAll={() =>
+                onNavigatePage(userHasPermission('perm_audit_view') ? 'audit_log' : 'movements')
+              }
+            />
           </div>
         </div>
       </div>

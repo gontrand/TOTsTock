@@ -808,16 +808,26 @@ export function isNetworkOrFetchError(err: any): boolean {
   );
 }
 
+// Configuration connue de l'application (renseignée par AppContext). Sert de secours quand le
+// stockage local est chiffré et pas encore déverrouillé (Electron / APK) : les appels sans
+// argument ne doivent pas répondre « non connecté » alors que l'application l'est.
+let runtimeSupabaseConfig: { url: string; key: string } = { url: '', key: '' };
+export function setRuntimeSupabaseConfig(url: string, key: string): void {
+  runtimeSupabaseConfig = { url: url || '', key: key || '' };
+}
+
 export function getClientSupabase(url?: string, key?: string): SupabaseClient | null {
   const rawUrl =
     url ||
     readSensitiveLocalStorageSync('tqt_company_url') ||
     (typeof localStorage !== 'undefined' ? safeGetSensitiveItem('tqt_company_url') : '') ||
+    runtimeSupabaseConfig.url ||
     '';
   const rawKey =
     key ||
     readSensitiveLocalStorageSync('tqt_company_key') ||
     (typeof localStorage !== 'undefined' ? safeGetSensitiveItem('tqt_company_key') : '') ||
+    runtimeSupabaseConfig.key ||
     '';
 
   if (isDangerousSupabaseKey(rawKey)) {
