@@ -19,6 +19,30 @@ export interface ChangelogEntry {
  */
 export const RECENT_CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: '5.28.3',
+    schemaVersion: '2.10.0',
+    date: '2026-11-29',
+    title: {
+      fr: 'Correctif SQL : politiques RLS des commandes',
+      en: 'SQL fix: orders RLS policies',
+      nl: 'SQL-fix: RLS-beleid voor bestellingen',
+    },
+    highlights: {
+      fr: [
+        'Les politiques RLS de lecture et de modification des commandes ne sont plus supprimées en cascade à l’étape SQL 04 : elles restent en place après l’installation.',
+        'Journal des nouveautés : chaque version récente détaille au moins deux points dans les trois langues.',
+      ],
+      en: [
+        'The read and update RLS policies of orders are no longer dropped in cascade at SQL step 04: they stay in place after installation.',
+        'Changelog: every recent version now lists at least two points in all three languages.',
+      ],
+      nl: [
+        'De RLS-beleidsregels voor lezen en wijzigen van bestellingen worden bij SQL-stap 04 niet meer in cascade verwijderd: ze blijven na de installatie bestaan.',
+        'Wijzigingslogboek: elke recente versie bevat nu minstens twee punten in alle drie de talen.',
+      ],
+    },
+  },
+  {
     version: '5.28.2',
     schemaVersion: '2.10.0',
     date: '2026-11-29',
@@ -30,12 +54,15 @@ export const RECENT_CHANGELOG: readonly ChangelogEntry[] = [
     highlights: {
       fr: [
         'Les fonctions SQL qui reconnaissent une session serveur (service_role / postgres) comme super administrateur conservent ce comportement après le passage aux permissions : diagnostic d’installation, transferts, commandes, recherche, lots de stock.',
+        'L’étape SQL 04 ne supprime plus la fonction is_administrator() en cascade : les politiques RLS des commandes (lecture, modification) ne disparaissent plus à l’installation.',
       ],
       en: [
         'SQL functions that recognise a server session (service_role / postgres) as super administrator keep that behaviour after the move to permissions: installation diagnostic, transfers, orders, search, stock batches.',
+        'SQL step 04 no longer drops is_administrator() in cascade: the orders RLS policies (read, update) no longer disappear during installation.',
       ],
       nl: [
         'SQL-functies die een serversessie (service_role / postgres) als superbeheerder herkennen behouden dat gedrag na de overstap naar machtigingen: installatiediagnose, transfers, bestellingen, zoeken, voorraadbatches.',
+        'SQL-stap 04 verwijdert is_administrator() niet meer in cascade: de RLS-beleidsregels voor bestellingen (lezen, wijzigen) verdwijnen niet meer bij de installatie.',
       ],
     },
   },

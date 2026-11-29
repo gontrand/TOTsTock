@@ -266,7 +266,7 @@ AS $$
   SELECT COALESCE((public.current_user_role() = 0), false);
 $$;
 
-DROP FUNCTION IF EXISTS public.is_administrator() CASCADE;
+-- v5.28.2 : pas de DROP ... CASCADE ici : des politiques RLS créées à l'étape 02 dépendent désormais de cette fonction.
 CREATE OR REPLACE FUNCTION public.is_administrator()
 RETURNS BOOLEAN
 LANGUAGE sql

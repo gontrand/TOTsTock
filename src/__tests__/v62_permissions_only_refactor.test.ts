@@ -48,11 +48,11 @@ const ALLOWED_FILES_FOR_ROLE_ID_0 = new Set([
 ]);
 
 describe('v5.23.0 — 100% permissions (plus de role_id codés en dur)', () => {
-  it('aligne la version sur 5.28.2 (versionCode 66)', () => {
-    expect(APP_VERSION).toBe('5.28.2');
+  it('aligne la version sur 5.28.3 (versionCode 67)', () => {
+    expect(APP_VERSION).toBe('5.28.3');
     expect(EXPECTED_SCHEMA_VERSION).toBe('2.10.0');
-    expect(JSON.parse(read('android/version-code.json')).versionCode).toBe(66);
-    expect(read('android/app/build.gradle')).toContain('versionName "5.28.2"');
+    expect(JSON.parse(read('android/version-code.json')).versionCode).toBe(67);
+    expect(read('android/app/build.gradle')).toContain('versionName "5.28.3"');
   });
 
   it('userHasPermission bypasse uniquement role_id === 0 (plus role 1)', () => {
