@@ -19,6 +19,78 @@ export interface ChangelogEntry {
  */
 export const RECENT_CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: '5.26.0',
+    schemaVersion: '2.10.0',
+    date: '2026-11-29',
+    title: {
+      fr: 'Scan : zoom pour les petites étiquettes',
+      en: 'Scanning: zoom for small labels',
+      nl: 'Scannen: zoom voor kleine etiketten',
+    },
+    highlights: {
+      fr: [
+        'Boutons de zoom − / ×1 / ×2 / ×3 / + sur tous les écrans de scan (affichés si la caméra supporte le zoom).',
+        'Zoom au pincement à deux doigts sur l\'image ; la lampe torche reste allumée pendant le zoom.',
+      ],
+      en: [
+        'Zoom buttons − / ×1 / ×2 / ×3 / + on every scan screen (shown when the camera supports zoom).',
+        'Two-finger pinch zoom on the image; the torch stays on while zooming.',
+      ],
+      nl: [
+        'Zoomknoppen − / ×1 / ×2 / ×3 / + op alle scanschermen (zichtbaar als de camera zoom ondersteunt).',
+        'Zoomen met twee vingers op het beeld; de zaklamp blijft aan tijdens het zoomen.',
+      ],
+    },
+  },
+  {
+    version: '5.25.3',
+    schemaVersion: '2.10.0',
+    date: '2026-11-29',
+    title: {
+      fr: 'Scan : mise au point plus rapide',
+      en: 'Scanning: faster focus',
+      nl: 'Scannen: snellere scherpstelling',
+    },
+    highlights: {
+      fr: [
+        'Le zoom forcé (×1,5) est supprimé : il ralentissait la mise au point sur plusieurs téléphones.',
+        'Chaque réglage caméra (autofocus continu, exposition, balance des blancs) est appliqué séparément : un réglage non supporté n\'annule plus les autres.',
+      ],
+      en: [
+        'The forced zoom (×1.5) is removed: it slowed focusing on several phones.',
+        'Each camera setting (continuous autofocus, exposure, white balance) is applied separately: an unsupported setting no longer cancels the others.',
+      ],
+      nl: [
+        'De afgedwongen zoom (×1,5) is verwijderd: die vertraagde het scherpstellen op meerdere telefoons.',
+        'Elke camera-instelling (continue autofocus, belichting, witbalans) wordt apart toegepast: een niet-ondersteunde instelling annuleert de andere niet meer.',
+      ],
+    },
+  },
+  {
+    version: '5.25.2',
+    schemaVersion: '2.10.0',
+    date: '2026-11-29',
+    title: {
+      fr: 'Scan : démarrage de la caméra plus rapide',
+      en: 'Scanning: faster camera start',
+      nl: 'Scannen: snellere camerastart',
+    },
+    highlights: {
+      fr: [
+        'La caméra arrière est ouverte dès le premier essai en 1280×720 (caméra imposée), au lieu d\'un Full HD plus lent à initialiser.',
+        'Délais d\'attente réduits lors d\'un changement de caméra.',
+      ],
+      en: [
+        'The rear camera now opens on the first attempt at 1280×720 (camera enforced), instead of a slower-to-initialise Full HD.',
+        'Shorter waits when switching cameras.',
+      ],
+      nl: [
+        'De achtercamera opent nu bij de eerste poging in 1280×720 (camera afgedwongen), in plaats van een tragere Full HD-initialisatie.',
+        'Kortere wachttijden bij het wisselen van camera.',
+      ],
+    },
+  },
+  {
     version: '5.25.1',
     schemaVersion: '2.10.0',
     date: '2026-11-29',

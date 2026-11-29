@@ -524,7 +524,7 @@ export async function openSmartphoneCameraStream(preferredDeviceId?: string): Pr
       } catch {}
       currentActiveStream = null;
       // Laisse le matériel libérer l'ancienne caméra avant d'en ouvrir une autre (changement d'objectif)
-      await new Promise((r) => setTimeout(r, 200));
+      await new Promise((r) => setTimeout(r, 100));
     }
 
     const constraintCandidates: MediaStreamConstraints[] = [];
@@ -540,19 +540,22 @@ export async function openSmartphoneCameraStream(preferredDeviceId?: string): Pr
     // pour que le navigateur ne choisisse jamais la mauvaise caméra à notre place.
     // Politique TOT Stock : caméras ARRIÈRE uniquement. La caméra selfie est toujours refusée.
     const wantedFacing = 'environment';
-    constraintCandidates.push({ audio: false, video: { facingMode: { exact: wantedFacing } } });
+    // 1280x720 « ideal » sur une caméra arrière imposée : démarrage rapide, image suffisante pour le décodage,
+    // et aucun risque que la résolution fasse choisir une autre caméra (facingMode exact).
+    constraintCandidates.push(
+      {
+        audio: false,
+        video: {
+          facingMode: { exact: wantedFacing },
+          width: { ideal: 1280 },
+          height: { ideal: 720 },
+        },
+      },
+      { audio: false, video: { facingMode: { exact: wantedFacing } } }
+    );
 
     // Most reliable mobile-first constraints in order (avoid rigid 1280x720 first which fails on some portrait Android sensors)
     constraintCandidates.push(
-      {
-        // Full HD : codes-barres fins nettement mieux décodés ; repli automatique si refusé.
-        audio: false,
-        video: {
-          facingMode: { ideal: wantedFacing },
-          width: { ideal: 1920 },
-          height: { ideal: 1080 },
-        },
-      },
       {
         audio: false,
         video: {
@@ -724,10 +727,6 @@ export function getFocusAdvancedConstraints(track: MediaStreamTrack | null | und
     }
     if (Array.isArray(caps.exposureMode) && caps.exposureMode.includes('continuous')) adv.exposureMode = 'continuous';
     if (Array.isArray(caps.whiteBalanceMode) && caps.whiteBalanceMode.includes('continuous')) adv.whiteBalanceMode = 'continuous';
-    if (caps.zoom && typeof caps.zoom.min === 'number' && typeof caps.zoom.max === 'number' && caps.zoom.max >= 2) {
-      // Léger zoom (≈1.5x) : permet de reculer le téléphone, sous la distance minimale de mise au point.
-      adv.zoom = Math.min(caps.zoom.max, Math.max(caps.zoom.min, 1.5));
-    }
   } catch {
     // ignoré
   }
@@ -735,13 +734,17 @@ export function getFocusAdvancedConstraints(track: MediaStreamTrack | null | und
 }
 
 export async function optimizeCameraFocus(stream: MediaStream | null | undefined): Promise<void> {
-  try {
-    const track = stream?.getVideoTracks?.()[0];
-    const adv = getFocusAdvancedConstraints(track);
-    if (!track || Object.keys(adv).length === 0) return;
-    await track.applyConstraints({ advanced: [adv] } as any);
-  } catch {
-    // Non supporté : on conserve le comportement par défaut du navigateur.
+  const track = stream?.getVideoTracks?.()[0];
+  const adv = getFocusAdvancedConstraints(track);
+  if (!track) return;
+  // Chaque réglage est appliqué séparément : un réglage non supporté ne doit pas annuler les autres
+  // (un jeu « advanced » est ignoré en entier si un seul de ses membres est refusé).
+  for (const [key, value] of Object.entries(adv)) {
+    try {
+      await track.applyConstraints({ advanced: [{ [key]: value }] } as any);
+    } catch {
+      // non supporté : on conserve le comportement par défaut
+    }
   }
 }
 
@@ -774,6 +777,78 @@ export function enableTapToFocus(video: HTMLVideoElement): void {
   });
 }
 
+// ============================================================================
+// ZOOM (petites étiquettes) : boutons, curseur et pincement à deux doigts
+// ============================================================================
+
+export interface ZoomInfo {
+  min: number;
+  max: number;
+  step: number;
+  value: number;
+}
+
+/** Plage de zoom optique/numérique supportée par la caméra du flux, ou null si non supporté. */
+export function getZoomInfo(stream?: MediaStream | null): ZoomInfo | null {
+  try {
+    const track = stream?.getVideoTracks?.()[0];
+    if (!track || typeof track.getCapabilities !== 'function') return null;
+    const zoom: any = (track.getCapabilities() as any).zoom;
+    if (!zoom || typeof zoom.min !== 'number' || typeof zoom.max !== 'number' || zoom.max <= zoom.min) return null;
+    const value = Number((track.getSettings() as any).zoom);
+    return {
+      min: zoom.min,
+      max: zoom.max,
+      step: typeof zoom.step === 'number' && zoom.step > 0 ? zoom.step : 0.1,
+      value: Number.isFinite(value) ? value : zoom.min,
+    };
+  } catch {
+    return null;
+  }
+}
+
+/** Applique un zoom (borné à la plage supportée) en conservant la lampe torche si elle est allumée. */
+export async function setCameraZoom(stream: MediaStream | null | undefined, value: number): Promise<number | null> {
+  try {
+    const info = getZoomInfo(stream);
+    const track = stream?.getVideoTracks?.()[0];
+    if (!info || !track) return null;
+    const clamped = Math.min(info.max, Math.max(info.min, value));
+    const adv: Record<string, unknown> = { zoom: clamped };
+    if ((track.getSettings() as any).torch) adv.torch = true;
+    await track.applyConstraints({ advanced: [adv] } as any);
+    return clamped;
+  } catch {
+    return null;
+  }
+}
+
+const pinchBound = new WeakSet<HTMLVideoElement>();
+
+/** Pincement à deux doigts sur l'aperçu vidéo pour zoomer. */
+export function enablePinchZoom(video: HTMLVideoElement): void {
+  if (pinchBound.has(video)) return;
+  pinchBound.add(video);
+  video.style.touchAction = 'none';
+  let startDist = 0;
+  let startZoom = 1;
+  let pending = false;
+  const dist = (t: TouchList) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+  video.addEventListener('touchstart', (e: TouchEvent) => {
+    if (e.touches.length !== 2) return;
+    startDist = dist(e.touches);
+    startZoom = getZoomInfo(video.srcObject as MediaStream | null)?.value ?? 1;
+  }, { passive: true });
+  video.addEventListener('touchmove', (e: TouchEvent) => {
+    if (e.touches.length !== 2 || !startDist || pending) return;
+    const ratio = dist(e.touches) / startDist;
+    pending = true;
+    void setCameraZoom(video.srcObject as MediaStream | null, startZoom * ratio).finally(() => {
+      pending = false;
+    });
+  }, { passive: true });
+}
+
 /**
  * Safely attaches a MediaStream to a <video> element and starts playback on mobile WebViews & iOS/Android browsers
  * without throwing false-positive AbortError/NotAllowedError exceptions.
@@ -795,6 +870,7 @@ export async function attachStreamToVideoElement(
     video.srcObject = stream;
   }
   enableTapToFocus(video);
+  enablePinchZoom(video);
   void optimizeCameraFocus(stream);
 
   // If video is already playing with ready metadata, nothing more needed

@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useRef, useCallback, useEffect } from 'react';
+import { CameraZoomControl } from './CameraZoomControl';
 import { tr } from '../i18n/dutchTranslator';
 import jsQR from 'jsqr';
 import QRCode from 'qrcode';
@@ -3285,6 +3286,7 @@ export const MaterialOrdersModal: React.FC = () => {
                 muted
                 className="w-full h-full object-cover"
               />
+              <CameraZoomControl videoRef={videoRef} />
               <canvas ref={canvasRef} className="hidden" />
 
               {/* Scanning visual target box */}

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import { CameraZoomControl } from './CameraZoomControl';
 import { tr } from '../i18n/dutchTranslator';
 import { useApp } from '../context/AppContext';
 import { Product } from '../types';
@@ -723,6 +724,7 @@ export const InventoryAuditModal: React.FC = () => {
                     muted
                     className="w-full h-full object-cover"
                   />
+                  <CameraZoomControl videoRef={videoRef} />
                   <div className="absolute inset-0 border-2 border-dashed border-white/60 m-6 rounded-xl pointer-events-none flex items-center justify-center">
                     <span className="bg-black/60 px-3 py-1 rounded-full text-white text-[10px] font-bold backdrop-blur-xs">
                       {t('audit_camera_active_hint')}

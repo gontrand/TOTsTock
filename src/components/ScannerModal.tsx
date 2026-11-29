@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
+import { CameraZoomControl } from './CameraZoomControl';
 import { tr } from '../i18n/dutchTranslator';
 import { useApp } from '../context/AppContext';
 import {
@@ -731,6 +732,7 @@ export const ScannerModal: React.FC = () => {
             muted
             className="w-full h-full object-cover"
           />
+          <CameraZoomControl videoRef={videoRef} />
           <canvas ref={canvasRef} className="hidden" />
 
           {/* Target frame */}

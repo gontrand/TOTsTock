@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import { CameraZoomControl } from './CameraZoomControl';
 import QRCode from 'qrcode';
 import jsQR from 'jsqr';
 import {
@@ -1512,6 +1513,7 @@ export const ScannerPickingMode: React.FC = () => {
                     muted
                     autoPlay
                   />
+                  <CameraZoomControl videoRef={videoRef} />
                   <canvas ref={canvasRef} className="hidden" />
                   <div className="absolute inset-0 pointer-events-none flex items-center justify-center">
                     <div className="w-48 h-24 border-2 border-emerald-400/80 rounded-xl shadow-[0_0_25px_rgba(16,185,129,0.4)]" />
@@ -2114,6 +2116,7 @@ export const ScannerPickingMode: React.FC = () => {
                 muted
                 autoPlay
               />
+              <CameraZoomControl videoRef={videoRef} />
               <canvas ref={canvasRef} className="hidden" />
               <div className="absolute inset-0 pointer-events-none flex flex-col items-center justify-center">
                 <div className="w-60 h-20 border-2 border-emerald-400/80 rounded-2xl shadow-[0_0_30px_rgba(16,185,129,0.35)]" />

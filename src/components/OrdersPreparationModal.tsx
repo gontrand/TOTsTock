@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useRef, useCallback, useEffect } from 'react';
+import { CameraZoomControl } from './CameraZoomControl';
 import { tr } from '../i18n/dutchTranslator';
 import QRCode from 'qrcode';
 import jsQR from 'jsqr';
@@ -2992,6 +2993,7 @@ export const OrdersPreparationModal: React.FC = () => {
                 muted
                 className="w-full h-full object-cover"
               />
+              <CameraZoomControl videoRef={videoRef} />
               <canvas ref={canvasRef} className="hidden" />
 
               {/* Laser Target Box Overlay */}

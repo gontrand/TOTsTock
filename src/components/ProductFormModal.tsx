@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
+import { CameraZoomControl } from './CameraZoomControl';
 import { tr } from '../i18n/dutchTranslator';
 import { useApp } from '../context/AppContext';
 import { Product } from '../types';
@@ -1038,6 +1039,7 @@ export const ProductFormModal: React.FC = () => {
                   playsInline
                   muted
                 />
+                <CameraZoomControl videoRef={scanVideoRef} />
                 {/* Aiming Reticle */}
                 <div className="absolute inset-x-8 top-1/2 -translate-y-1/2 h-16 border-2 border-orange-500 rounded-lg pointer-events-none flex items-center justify-center bg-orange-500/10">
                   <div className="w-full h-0.5 bg-red-500 shadow-sm animate-pulse" />

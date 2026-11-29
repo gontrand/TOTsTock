@@ -8,7 +8,7 @@ const read = (p: string) => fs.readFileSync(path.resolve(__dirname, '../../', p)
 describe('v5.24.6 — focus caméra', () => {
   it('active autofocus continu et zoom léger quand supportés', () => {
     const track: any = { getCapabilities: () => ({ focusMode: ['manual', 'continuous'], exposureMode: ['continuous'], zoom: { min: 1, max: 4 } }) };
-    expect(getFocusAdvancedConstraints(track)).toEqual({ focusMode: 'continuous', exposureMode: 'continuous', zoom: 1.5 });
+    expect(getFocusAdvancedConstraints(track)).toEqual({ focusMode: 'continuous', exposureMode: 'continuous' });
   });
   it('ne plante pas sans capacités', () => {
     expect(getFocusAdvancedConstraints({} as any)).toEqual({});
@@ -16,7 +16,7 @@ describe('v5.24.6 — focus caméra', () => {
   });
   it('le flux Full HD et le tap-to-focus sont câblés', () => {
     const src = read('src/utils/qrCodeHelper.ts');
-    expect(src).toContain('width: { ideal: 1920 }');
+    expect(src).toContain('width: { ideal: 1280 }');
     expect(src).toContain('enableTapToFocus(video)');
   });
 });
