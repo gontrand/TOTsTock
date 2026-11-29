@@ -245,7 +245,7 @@ export interface FrameDecoder {
 }
 
 export function createFrameDecoder(nativeDetector?: any): FrameDecoder {
-  let lastRun = 0;
+  let lastRun = -Infinity;
   let busy = false;
   let frame = 0;
   let lastOneD = '';
@@ -432,6 +432,26 @@ function isStreamLive(stream: MediaStream | null): stream is MediaStream {
  * Stops a camera stream safely without killing a fresh stream that was just prewarmed
  * within the last 400ms by a user tap gesture.
  */
+const FRONT_CAMERA_LABEL = /front|user|selfie|facetime|avant|frontal|face\s*cam/i;
+
+/** Vrai si le libellé d'un périphérique vidéo désigne une caméra frontale (selfie). */
+export function isFrontCameraLabel(label?: string | null): boolean {
+  return Boolean(label && FRONT_CAMERA_LABEL.test(label));
+}
+
+/** Vrai si la piste vidéo du flux est une caméra frontale (selfie). */
+export function isFrontFacingStream(stream?: MediaStream | null): boolean {
+  try {
+    const track = stream?.getVideoTracks?.()[0];
+    if (!track) return false;
+    const facing = track.getSettings?.().facingMode;
+    if (facing === 'user') return true;
+    return !facing && isFrontCameraLabel(track.label);
+  } catch {
+    return false;
+  }
+}
+
 export function stopSmartphoneCameraStream(
   streamToStop?: MediaStream | null,
   forceEvenIfPrewarmed: boolean = false
@@ -476,7 +496,8 @@ export async function openSmartphoneCameraStream(preferredDeviceId?: string): Pr
   }
 
   // 1. If a stream is already live and no specific new device was requested, reuse it immediately
-  if (!preferredDeviceId && isStreamLive(currentActiveStream)) {
+  //    (sauf si c'est la caméra frontale/selfie : on repart alors sur la caméra arrière)
+  if (!preferredDeviceId && isStreamLive(currentActiveStream) && !isFrontFacingStream(currentActiveStream)) {
     return currentActiveStream;
   }
 
@@ -492,6 +513,8 @@ export async function openSmartphoneCameraStream(preferredDeviceId?: string): Pr
         currentActiveStream.getTracks().forEach((t) => t.stop());
       } catch {}
       currentActiveStream = null;
+      // Laisse le matériel libérer l'ancienne caméra avant d'en ouvrir une autre (changement d'objectif)
+      await new Promise((r) => setTimeout(r, 200));
     }
 
     const constraintCandidates: MediaStreamConstraints[] = [];
@@ -546,6 +569,11 @@ export async function openSmartphoneCameraStream(preferredDeviceId?: string): Pr
       try {
         const stream = await navigator.mediaDevices.getUserMedia(constraints);
         if (isStreamLive(stream)) {
+          // Un navigateur peut renvoyer la caméra frontale malgré facingMode:environment : on tente la suite
+          if (!preferredDeviceId && isFrontFacingStream(stream) && constraints !== constraintCandidates[constraintCandidates.length - 1]) {
+            stream.getTracks().forEach((t) => t.stop());
+            continue;
+          }
           currentActiveStream = stream;
           registerCameraStream(stream);
           void optimizeCameraFocus(stream);
@@ -566,11 +594,9 @@ export async function openSmartphoneCameraStream(preferredDeviceId?: string): Pr
         const devices = await navigator.mediaDevices.enumerateDevices();
         const videoDevices = devices.filter((d) => d.kind === 'videoinput' && d.deviceId);
         // Sort rear/back cameras first
-        const sortedDevices = [...videoDevices].sort((a, b) => {
-          const aBack = /back|rear|environment|arrière|0/i.test(a.label) ? 0 : 1;
-          const bBack = /back|rear|environment|arrière|0/i.test(b.label) ? 0 : 1;
-          return aBack - bBack;
-        });
+        const rank = (d: MediaDeviceInfo) =>
+          isFrontCameraLabel(d.label) ? 2 : /back|rear|environment|arrière|arriere/i.test(d.label) ? 0 : 1;
+        const sortedDevices = [...videoDevices].sort((a, b) => rank(a) - rank(b));
 
         for (const dev of sortedDevices) {
           try {

@@ -13,6 +13,8 @@ import {
   openSmartphoneCameraStream,
   stopSmartphoneCameraStream,
   attachStreamToVideoElement,
+  isFrontCameraLabel,
+  isFrontFacingStream,
   createFrameDecoder,
   decodeCodeFromImageFile,
 } from '../utils/qrCodeHelper';
@@ -381,7 +383,7 @@ export const ScannerModal: React.FC = () => {
         cancelAnimationFrame(animFrameRef.current);
         animFrameRef.current = null;
       }
-      if ( preferredDeviceId && streamRef.current) {
+      if (streamRef.current && (preferredDeviceId || isFrontFacingStream(streamRef.current))) {
         stopSmartphoneCameraStream(streamRef.current, true);
         streamRef.current = null;
       }
@@ -407,9 +409,18 @@ export const ScannerModal: React.FC = () => {
           navigator.mediaDevices
             .enumerateDevices()
             .then((devices) => {
-              const vDevs = devices.filter((d) => d.kind === 'videoinput' && d.deviceId);
+              // Caméras arrière d'abord, frontale (selfie) en dernier : le bouton fait tourner sur toutes
+              const all = devices.filter((d) => d.kind === 'videoinput' && d.deviceId);
+              const vDevs = [...all].sort(
+                (a, b) => Number(isFrontCameraLabel(a.label)) - Number(isFrontCameraLabel(b.label))
+              );
               if (vDevs.length > 1) {
                 setVideoDevices(vDevs);
+                const activeId = stream.getVideoTracks()[0]?.getSettings?.().deviceId;
+                const idx = vDevs.findIndex((d) => d.deviceId === activeId);
+                setSelectedDeviceIndex(idx >= 0 ? idx : 0);
+              } else {
+                setVideoDevices([]);
               }
             })
             .catch(() => {});
@@ -495,7 +506,10 @@ export const ScannerModal: React.FC = () => {
       startCamera();
       return;
     }
-    const nextIdx = (selectedDeviceIndex + 1) % videoDevices.length;
+    const activeId = streamRef.current?.getVideoTracks()[0]?.getSettings?.().deviceId;
+    const activeIdx = videoDevices.findIndex((d) => d.deviceId === activeId);
+    const base = activeIdx >= 0 ? activeIdx : selectedDeviceIndex;
+    const nextIdx = (base + 1) % videoDevices.length;
     setSelectedDeviceIndex(nextIdx);
     startCamera(videoDevices[nextIdx].deviceId);
   };

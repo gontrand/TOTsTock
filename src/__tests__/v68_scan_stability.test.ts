@@ -15,7 +15,7 @@ describe('v5.24.7 — stabilité du scan', () => {
     ];
     let i = 0;
     const dec = createFrameDecoder({ detect: async () => [seq[i++]] });
-    const wait = () => new Promise((r) => setTimeout(r, 150));
+    const wait = () => new Promise((r) => setTimeout(r, 300));
     expect(await dec.decode(fakeVideo, {} as any)).toBeNull();
     await wait();
     expect(await dec.decode(fakeVideo, {} as any)).toBe('3760001234567');

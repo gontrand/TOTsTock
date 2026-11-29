@@ -19,6 +19,30 @@ export interface ChangelogEntry {
  */
 export const RECENT_CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: '5.24.8',
+    schemaVersion: '2.10.0',
+    date: '2026-11-29',
+    title: {
+      fr: 'Scan : retour fiable à la caméra arrière et bouton de changement de caméra réparé',
+      en: 'Scanning: reliable return to the rear camera and fixed camera switch button',
+      nl: 'Scannen: betrouwbaar terug naar de achtercamera en herstelde camerawisselknop',
+    },
+    highlights: {
+      fr: [
+        'Si la caméra selfie est active, « Relancer la caméra » repart toujours sur la caméra arrière au lieu de réutiliser le flux frontal.',
+        'Le bouton de changement de caméra parcourt toutes les caméras (arrière d\'abord, selfie en dernier) à partir de la caméra réellement active, avec un court délai de libération du capteur.',
+      ],
+      en: [
+        'If the selfie camera is active, "Restart camera" now always goes back to the rear camera instead of reusing the front stream.',
+        'The camera switch button cycles through all cameras (rear first, selfie last) starting from the camera actually in use, with a short sensor release delay.',
+      ],
+      nl: [
+        'Als de selfiecamera actief is, gaat "Camera herstarten" nu altijd terug naar de achtercamera in plaats van de frontale stream te hergebruiken.',
+        'De camerawisselknop doorloopt alle camera\'s (achter eerst, selfie laatst) vanaf de daadwerkelijk actieve camera, met een korte vertraging voor het vrijgeven van de sensor.',
+      ],
+    },
+  },
+  {
     version: '5.24.7',
     schemaVersion: '2.10.0',
     date: '2026-11-29',
