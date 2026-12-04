@@ -7640,7 +7640,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                 total_cost: delta * (savedProduct.unit_price || 0),
                 created_at: new Date().toISOString(),
                 metadata: {
-                  rack_location: savedProduct.shelf_name || null,
+                  rack_location: (String(savedProduct.rack_location || '').trim() || savedProduct.shelf_name) || null,
                   min_alert: savedProduct.min_stock_alert ?? 2,
                 },
               };
@@ -7649,7 +7649,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                   productId: savedProduct.id,
                   depotName: targetDepot,
                   newDepotQty: targetQty,
-                  destRack: savedProduct.shelf_name,
+                  destRack: (String(savedProduct.rack_location || '').trim() || savedProduct.shelf_name),
                   minAlert: savedProduct.min_stock_alert ?? 2,
                 })
               );
@@ -7660,7 +7660,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                   previousProductQty: prevQty,
                   optimisticProductQty: targetQty,
                   currentUserId: currentUser?.id,
-                  destRack: savedProduct.shelf_name,
+                  destRack: (String(savedProduct.rack_location || '').trim() || savedProduct.shelf_name),
                   applyServerProductState: (pId, serverQty, depotQty) => {
                     setProducts((prev) =>
                       prev.map((item) => (item.id === pId ? { ...item, quantity: serverQty } : item))
@@ -7670,7 +7670,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                         productId: pId,
                         depotName: targetDepot,
                         newDepotQty: typeof depotQty === 'number' ? depotQty : targetQty,
-                        destRack: savedProduct.shelf_name,
+                        destRack: (String(savedProduct.rack_location || '').trim() || savedProduct.shelf_name),
                         minAlert: savedProduct.min_stock_alert ?? 2,
                       })
                     );
@@ -7702,7 +7702,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               productId: savedProduct.id,
               depotName: targetDepot,
               newDepotQty: Number(savedProduct.quantity) || 0,
-              destRack: savedProduct.shelf_name,
+              destRack: (String(savedProduct.rack_location || '').trim() || savedProduct.shelf_name),
               minAlert: savedProduct.min_stock_alert ?? 2,
             })
           );

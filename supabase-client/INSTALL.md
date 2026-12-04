@@ -1,4 +1,4 @@
-# Guide d'Installation et de Mise à Jour — Base Client Supabase TOT Stock (App 5.28.6 — Schéma 2.10.0)
+# Guide d'Installation et de Mise à Jour — Base Client Supabase TOT Stock (App 5.28.8 — Schéma 2.10.0)
 
 Ce document décrit les **trois méthodes officielles** pour installer ou mettre à jour un projet Supabase client TOT Stock en moins de 15 minutes, selon l'ordre **Scripts SQL (`00` à `25`, avec `07` en dernier) → Fonctions Edge → Synchronisation de licence**, sans saisir de secret manuellement dans les Edge Functions.
 
@@ -165,7 +165,7 @@ La liste ci-dessous n'est pas exhaustive : la requête retourne la liste complè
 2. `anon_privileges` : aucun privilège accordé à `anon` sur `core_users`, `core_user_preferences`, `core_license_config`, `stk_movements`, `stk_products`, `stk_print_stations`, `stk_print_jobs`.
 3. `super_admin_linked` : au moins un Super Administrateur (`role_id = 0`) lié à `auth.users`.
 4. `no_plaintext_pin` : aucun code PIN en clair dans `public.core_users`.
-5. `app_compat` : ligne singleton `id = 1` présente dans `public.core_app_compat` (`schema_version = 2.10.0`, `min_schema_version = 1.0.0`, `latest_version = 5.16.0`).
+5. `app_compat` : ligne singleton `id = 1` présente dans `public.core_app_compat` (`schema_version = 2.10.0`, `min_schema_version = 1.0.0`, `latest_version = 5.28.4`).
 6. `license_status` : formule de licence et quota de dépôts actifs conformes.
 7. `sensitive_functions` : toutes les fonctions sensibles (dont les RPC d'impression à distance, `transfer_stock_batch`, les RPC mailing, `search_material_orders` / `search_stock_movements`, les RPC d'audit `log_audit_event`, `log_login_event`, `purge_audit_logs`, `search_audit_logs`, `search_login_logs`, `purge_expired_password_resets` et les RPC de transferts validés `set_depot_holders`, `send_stock_transfer`, `receive_stock_transfer`, `reject_stock_transfer`, `cancel_stock_transfer`, `confirm_stock_transfer_adjustment`, `resolve_transfer_dispute`, `list_overdue_transfers`, `get_stock_levels_report`) sont interdites à `anon` (seule `log_login_failure` est exécutable par `anon` pour tracer les échecs de connexion avant authentification, sans jamais recevoir de secret).
 8. `edge_functions_deployed` : les 4 fonctions (`APP_TOT-Stock_admin-users`, `APP_TOT-Stock_licenses_sync-license`, `APP_TOT-Stock_send-report-email`, `APP_TOT-Stock_password-reset`) sont déployées et répondent à `{ action: 'ping' }`.

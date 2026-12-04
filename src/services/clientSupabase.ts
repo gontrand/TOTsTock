@@ -2713,6 +2713,7 @@ async function runWithColumnFallback<T extends { error: any }>(
   for (let i = 0; i < 12 && res.error; i++) {
     const col = /Could not find the '([^']+)' column/i.exec(String(res.error.message || ''))?.[1];
     if (!col || !has(current, col)) break;
+    console.warn(`[TOT Stock] colonne « ${col} » absente du schéma : écartée de l'enregistrement (rejouer install.sql puis NOTIFY pgrst, 'reload schema').`);
     current = strip(current, col);
     res = await run(current);
   }

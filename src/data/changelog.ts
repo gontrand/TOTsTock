@@ -19,6 +19,54 @@ export interface ChangelogEntry {
  */
 export const RECENT_CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: '5.28.8',
+    schemaVersion: '2.10.0',
+    date: '2026-12-05',
+    title: {
+      fr: 'Correctif : intégrité de la suite de tests et du guide d’installation',
+      en: 'Fix: test suite and installation guide integrity',
+      nl: 'Correctie: integriteit van de testsuite en de installatiegids',
+    },
+    highlights: {
+      fr: [
+        'Les entrées du journal des nouveautés 5.28.5 à 5.28.7 comptent au moins deux points chacune, comme l’exige la recette.',
+        'Le guide d’installation Supabase n’annonce plus l’ancienne valeur latest_version = 5.16.0.',
+      ],
+      en: [
+        'Release-notes entries 5.28.5 to 5.28.7 now have at least two points each, as the acceptance checklist requires.',
+        'The Supabase installation guide no longer announces the old latest_version = 5.16.0.',
+      ],
+      nl: [
+        'De items 5.28.5 tot 5.28.7 van het wijzigingslogboek hebben nu minstens twee punten, zoals de acceptatielijst vereist.',
+        'De Supabase-installatiegids vermeldt niet langer de oude latest_version = 5.16.0.',
+      ],
+    },
+  },
+  {
+    version: '5.28.7',
+    schemaVersion: '2.10.0',
+    date: '2026-12-04',
+    title: {
+      fr: 'Correctif : emplacement saisi dans la fiche article',
+      en: 'Fix: location entered in the product form',
+      nl: 'Correctie: locatie ingevoerd in het artikelformulier',
+    },
+    highlights: {
+      fr: [
+        'L’emplacement saisi dans la fiche article (bureau) est maintenant enregistré par dépôt dans les niveaux de stock, au lieu d’être envoyé à la table des articles qui n’a pas cette colonne.',
+        'Le mouvement de stock associé à la fiche reçoit le même emplacement que celui saisi, pour que les deux restent cohérents.',
+      ],
+      en: [
+        'The location entered in the product form (desktop) is now stored per depot in the stock levels instead of being sent to the products table, which has no such column.',
+        'The stock movement tied to the form receives the same location as the one entered, so both stay consistent.',
+      ],
+      nl: [
+        'De locatie die in het artikelformulier (desktop) wordt ingevoerd, wordt nu per depot in de voorraadniveaus opgeslagen in plaats van naar de artikeltabel te worden gestuurd, die deze kolom niet heeft.',
+        'De voorraadbeweging bij het formulier krijgt dezelfde locatie als de ingevoerde, zodat beide consistent blijven.',
+      ],
+    },
+  },
+  {
     version: '5.28.6',
     schemaVersion: '2.10.0',
     date: '2026-12-04',
@@ -30,12 +78,15 @@ export const RECENT_CHANGELOG: readonly ChangelogEntry[] = [
     highlights: {
       fr: [
         'Rôles, sous-catégories, projets, départements, commandes, articles et import en masse : si la base répond « Could not find the \'X\' column … in the schema cache », la colonne signalée est écartée et l’enregistrement est rejoué, au lieu d’échouer.',
+        'Les colonnes écartées (absentes du schéma) sont consignées dans la console du navigateur pour faciliter le diagnostic.',
       ],
       en: [
         'Roles, sub-categories, projects, departments, orders, products and bulk import: if the database answers “Could not find the \'X\' column … in the schema cache”, the reported column is dropped and the save is retried instead of failing.',
+        'Dropped columns (missing from the schema) are logged in the browser console to ease diagnosis.',
       ],
       nl: [
         'Rollen, subcategorieën, projecten, afdelingen, bestellingen, artikelen en bulkimport: als de database antwoordt “Could not find the \'X\' column … in the schema cache”, wordt de gemelde kolom weggelaten en de opslag opnieuw geprobeerd.',
+        'Weggelaten kolommen (ontbreken in het schema) worden in de browserconsole gelogd om de diagnose te vergemakkelijken.',
       ],
     },
   },
@@ -51,12 +102,15 @@ export const RECENT_CHANGELOG: readonly ChangelogEntry[] = [
     highlights: {
       fr: [
         'Modifier un article n’échoue plus avec « Could not find the \'rack_location\' column of \'stk_products\' in the schema cache » : les champs qui ne sont pas des colonnes de la table (emplacement, QR Code sur un ancien schéma) sont écartés automatiquement, l’emplacement restant enregistré par dépôt dans les niveaux de stock.',
+        'Le repli ne se limite plus à qr_code : toute colonne inconnue signalée par la base est retirée puis l’enregistrement est rejoué.',
       ],
       en: [
         'Editing a product no longer fails with “Could not find the \'rack_location\' column of \'stk_products\' in the schema cache”: fields that are not table columns (location, QR code on an older schema) are dropped automatically, the location still being stored per depot in the stock levels.',
+        'The fallback is no longer limited to qr_code: any unknown column reported by the database is dropped and the save is retried.',
       ],
       nl: [
         'Een artikel wijzigen mislukt niet meer met “Could not find the \'rack_location\' column of \'stk_products\' in the schema cache”: velden die geen tabelkolommen zijn (locatie, QR-code in een ouder schema) worden automatisch weggelaten; de locatie blijft per depot in de voorraadniveaus opgeslagen.',
+        'De terugval beperkt zich niet meer tot qr_code: elke onbekende kolom die de database meldt wordt weggelaten en de opslag opnieuw geprobeerd.',
       ],
     },
   },
