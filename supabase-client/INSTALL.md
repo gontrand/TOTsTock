@@ -1,6 +1,6 @@
-# Guide d'Installation et de Mise à Jour — Base Client Supabase TOT Stock (v58 / App 5.16.0 — Schéma 2.10.0)
+# Guide d'Installation et de Mise à Jour — Base Client Supabase TOT Stock (App 5.28.6 — Schéma 2.10.0)
 
-Ce document décrit les **trois méthodes officielles** pour installer ou mettre à jour un projet Supabase client TOT Stock en moins de 15 minutes, selon l'ordre **Scripts SQL (`00` à `20`, avec `07` en dernier) → Fonctions Edge → Synchronisation de licence**, sans saisir de secret manuellement dans les Edge Functions.
+Ce document décrit les **trois méthodes officielles** pour installer ou mettre à jour un projet Supabase client TOT Stock en moins de 15 minutes, selon l'ordre **Scripts SQL (`00` à `25`, avec `07` en dernier) → Fonctions Edge → Synchronisation de licence**, sans saisir de secret manuellement dans les Edge Functions.
 
 ---
 
@@ -154,13 +154,13 @@ Dans l'application TOT Stock (*Paramètres > Licence & Base SQL*), cliquez sur *
 
 ## Vérifications après installation
 
-Exécutez dans le **SQL Editor** (ou depuis l'écran *Plus > Diagnostic d'installation* de l'application connecté en rôle 0, 1 ou 5) :
+Exécutez dans le **SQL Editor** (ou depuis l'écran *Plus > Diagnostic d'installation* de l'application connecté avec la permission `perm_diagnostic` ou `perm_admin_level`, ou en rôle 0) :
 
 ```sql
 SELECT * FROM public.diagnostic_installation();
 ```
 
-Les contrôles retournés doivent être à **`OK`** (ou `ATTENTION` uniquement si vous n'avez pas encore lié de licence commerciale) :
+La liste ci-dessous n'est pas exhaustive : la requête retourne la liste complète et à jour. Les contrôles retournés doivent être à **`OK`** (ou `ATTENTION` uniquement si vous n'avez pas encore lié de licence commerciale) :
 1. `tables_rls` : tables attendues présentes avec RLS activé (dont `core_user_preferences`, `core_files`, `stk_print_stations` et `stk_print_jobs`).
 2. `anon_privileges` : aucun privilège accordé à `anon` sur `core_users`, `core_user_preferences`, `core_license_config`, `stk_movements`, `stk_products`, `stk_print_stations`, `stk_print_jobs`.
 3. `super_admin_linked` : au moins un Super Administrateur (`role_id = 0`) lié à `auth.users`.
@@ -216,11 +216,11 @@ npm run install:tot -- --update
 *(Ou avec activation temporaire de la bannière de maintenance : `npm run install:tot -- --update --maintenance`)*
 
 Ce que fait `--update` :
-1. Lit `public.core_app_compat` en base et **refuse automatiquement** l'opération si la version cible du schéma (`EXPECTED_SCHEMA_VERSION = 2.2.0`) est plus ancienne que `schema_version` en base.
+1. Lit `public.core_app_compat` en base et **refuse automatiquement** l'opération si la version cible du schéma (`EXPECTED_SCHEMA_VERSION = 2.10.0`) est plus ancienne que `schema_version` en base.
 2. Active `maintenance = true` si `--maintenance` est demandé (et garantit le retour à `maintenance = false` dans un bloc `finally` même en cas d'erreur).
 3. Applique les nouvelles migrations SQL (`npx supabase db push`) de manière 100 % additive (`09_core_prefixes.sql`, `11_suite_tables.sql`, `12_user_preferences.sql`, `ADD COLUMN IF NOT EXISTS`, `CREATE OR REPLACE`).
-4. Redéploie les 3 Edge Functions (`APP_TOT-Stock_admin-users`, `APP_TOT-Stock_licenses_sync-license`, `APP_TOT-Stock_send-report-email`).
-5. Met à jour `schema_version = EXPECTED_SCHEMA_VERSION` (`2.2.0`) et `latest_version = APP_VERSION` (`5.7.0`) dans `public.core_app_compat` sans modifier `min_app_version` ni `min_schema_version` (`1.0.0`), préservant la compatibilité avec les applications mobiles N-1 et N-2.
+4. Redéploie les 4 Edge Functions (`APP_TOT-Stock_admin-users`, `APP_TOT-Stock_licenses_sync-license`, `APP_TOT-Stock_send-report-email`, `APP_TOT-Stock_password-reset`).
+5. Met à jour `schema_version = EXPECTED_SCHEMA_VERSION` (`2.10.0`) et `latest_version = APP_VERSION` (`5.28.4`) dans `public.core_app_compat` sans modifier `min_app_version` ni `min_schema_version` (`1.0.0`), préservant la compatibilité avec les applications mobiles N-1 et N-2.
 
 ---
 
@@ -244,12 +244,33 @@ Lors d'une ré-exécution manuelle ou corrective des scripts SQL, **il faut touj
 14. `16_audit_trail.sql` (journal d'audit serveur immuable `core_audit_logs` & `core_login_logs`, triggers automatiques et RPC d'audit)
 15. `17_transferts_valides.sql` (responsables de dépôt `stk_depot_holders`, transferts validés à la réception `stk_transfers` et permissions fines)
 16. `18_password_reset.sql` (table `core_password_resets` et fonction `purge_expired_password_resets` pour la réinitialisation de mot de passe par code à 6 chiffres)
-17. `07_app_compat.sql` (table `core_app_compat`, `diagnostic_installation()` et durcissement final des fonctions `SECURITY DEFINER`)
-18. *(Optionnel, une fois tous les clients à jour)* `10_drop_compat_views.sql` (suppression des vues de compatibilité d'anciens noms)
+17. `19_order_trace.sql` (traçabilité des commandes)
+18. `20_notification_reads.sql` (lecture des notifications)
+19. `21_vehicules_transferts_regles.sql` (règles des transferts de véhicules)
+20. `22_departement_logistique.sql` (départements « Logistique » et accès aux dépôts fixes)
+21. `23_incremental_sync_updated_at.sql` (synchronisation incrémentale `updated_at`)
+22. `24_perm_only_policies.sql` (politiques 100 % permissions, liste blanche `anon`, permissions de départ des rôles de base)
+23. `25_bulk_delete_and_depot_migration.sql` (suppression en masse, `migrate_depot_content`)
+24. `07_app_compat.sql` (table `core_app_compat`, `diagnostic_installation()` et durcissement final des fonctions `SECURITY DEFINER`)
+25. *(Optionnel, une fois tous les clients à jour)* `10_drop_compat_views.sql` (suppression des vues de compatibilité d'anciens noms)
 
 > **Purge intégrale des règles RLS anciennes** : Les scripts `02_rls_hardening.sql`, `03_rpc_stock_and_orders.sql`, `04_mouvements_et_depots_vehicules.sql`, `05_rpc_admin_users.sql`, `07_app_compat.sql` et `08_print_jobs.sql` interrogent `pg_policies` et suppriment **toutes** les règles RLS existantes sur chaque table protégée (quel que soit leur nom historique ou personnalisé) avant de recréer immédiatement les règles attendues dans le même script. **Après rejeu, aucune règle ancienne ne subsiste** (ni règle ouverte `USING (true)` héritée d'une installation initiale, ni règle récursive sur `public.users`).
 >
 > **Attention** : Ne rejouez **jamais** `02_rls_hardening.sql` seul sur une base en exploitation sans rejouer immédiatement la suite derrière. Tant `07_app_compat.sql` que `08_print_jobs.sql` exécutent en fin de script le bloc de révocation automatique `REVOKE EXECUTE ON FUNCTION ... FROM PUBLIC, anon` sur toutes les fonctions `SECURITY DEFINER`, ce qui garantit que `anon` n'a aucun droit qu'il s'agisse d'une installation complète (`08` puis `07`) ou d'une mise à niveau incrémentale (`07` puis `08`).
+
+---
+
+## Règles à connaître (installations personnalisées)
+
+### Rôles de départ et permissions (étape 24)
+
+`24_perm_only_policies.sql` attribue les paquets de permissions initiaux aux rôles de base **par leur identifiant** : `0` (super administrateur), `1` (administrateur), `2` (magasinier), `5` (informatique), `6` et `8`. C'est une hypothèse : si vous avez renuméroté, supprimé ou réaffecté ces rôles, vérifiez après l'installation dans *Utilisateurs & rôles* que chaque rôle porte les bonnes permissions, et corrigez-les à la main. Hors cette attribution initiale, aucun contrôle d'accès n'utilise un numéro de rôle : seul le rôle `0` (super administrateur) est reconnu par son numéro, tout le reste repose sur les permissions (par exemple `perm_admin_level`).
+
+### Suppression et migration d'un dépôt
+
+- La suppression d'un dépôt et la migration de son contenu exigent une **connexion à la base Supabase** : sans connexion, l'application refuse l'opération (pas de procédure hors ligne ni de synchronisation différée).
+- `migrate_depot_content(source, cible)` déplace les lignes de stock (`stk_stock_levels`, quantités additionnées si la référence existe déjà dans le dépôt cible) et rattache les références (`stk_products.store_name`).
+- **Traçabilité** : l'historique `stk_movements` (`depot_name`, `dest_depot_name`) n'est **jamais réécrit**. Les mouvements passés conservent le dépôt d'origine, même après sa suppression : c'est une trace d'audit. La migration est tracée dans le journal d'activité (« Dépôt supprimé après migration »).
 
 ---
 

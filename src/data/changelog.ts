@@ -19,6 +19,75 @@ export interface ChangelogEntry {
  */
 export const RECENT_CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: '5.28.6',
+    schemaVersion: '2.10.0',
+    date: '2026-12-04',
+    title: {
+      fr: 'Correctif : enregistrement tolérant aux colonnes absentes (toutes les tables)',
+      en: 'Fix: saving tolerates missing columns (all tables)',
+      nl: 'Correctie: opslaan tolereert ontbrekende kolommen (alle tabellen)',
+    },
+    highlights: {
+      fr: [
+        'Rôles, sous-catégories, projets, départements, commandes, articles et import en masse : si la base répond « Could not find the \'X\' column … in the schema cache », la colonne signalée est écartée et l’enregistrement est rejoué, au lieu d’échouer.',
+      ],
+      en: [
+        'Roles, sub-categories, projects, departments, orders, products and bulk import: if the database answers “Could not find the \'X\' column … in the schema cache”, the reported column is dropped and the save is retried instead of failing.',
+      ],
+      nl: [
+        'Rollen, subcategorieën, projecten, afdelingen, bestellingen, artikelen en bulkimport: als de database antwoordt “Could not find the \'X\' column … in the schema cache”, wordt de gemelde kolom weggelaten en de opslag opnieuw geprobeerd.',
+      ],
+    },
+  },
+  {
+    version: '5.28.5',
+    schemaVersion: '2.10.0',
+    date: '2026-12-04',
+    title: {
+      fr: 'Correctif : enregistrement des articles depuis le bureau',
+      en: 'Fix: saving products from the desktop app',
+      nl: 'Correctie: artikelen opslaan vanuit de desktopapp',
+    },
+    highlights: {
+      fr: [
+        'Modifier un article n’échoue plus avec « Could not find the \'rack_location\' column of \'stk_products\' in the schema cache » : les champs qui ne sont pas des colonnes de la table (emplacement, QR Code sur un ancien schéma) sont écartés automatiquement, l’emplacement restant enregistré par dépôt dans les niveaux de stock.',
+      ],
+      en: [
+        'Editing a product no longer fails with “Could not find the \'rack_location\' column of \'stk_products\' in the schema cache”: fields that are not table columns (location, QR code on an older schema) are dropped automatically, the location still being stored per depot in the stock levels.',
+      ],
+      nl: [
+        'Een artikel wijzigen mislukt niet meer met “Could not find the \'rack_location\' column of \'stk_products\' in the schema cache”: velden die geen tabelkolommen zijn (locatie, QR-code in een ouder schema) worden automatisch weggelaten; de locatie blijft per depot in de voorraadniveaus opgeslagen.',
+      ],
+    },
+  },
+  {
+    version: '5.28.4',
+    schemaVersion: '2.10.0',
+    date: '2026-11-29',
+    title: {
+      fr: 'Stabilisation : dépôts, traçabilité et guide d’installation',
+      en: 'Stabilisation: depots, traceability and installation guide',
+      nl: 'Stabilisatie: depots, traceerbaarheid en installatiegids',
+    },
+    highlights: {
+      fr: [
+        'La suppression et la migration d’un dépôt sont refusées sans connexion à la base Supabase (aucune opération locale seule, y compris en mode démo local).',
+        'Règle de traçabilité : l’historique des mouvements conserve le dépôt d’origine après une migration de dépôt ; elle est documentée et rappelée dans la boîte de suppression.',
+        'Guide d’installation Supabase mis à jour (version, scripts 00 à 25, ordre de rejeu, rôles de départ de l’étape 24) et recette de publication ajoutée (docs/RECETTE_5.28.4.md).',
+      ],
+      en: [
+        'Deleting or migrating a depot is refused without a connection to the Supabase database (no local-only operation, including in local demo mode).',
+        'Traceability rule: the movement history keeps the original depot after a depot migration; it is documented and shown in the delete dialog.',
+        'Supabase installation guide updated (version, scripts 00 to 25, replay order, step 24 starting roles) and a release acceptance checklist added (docs/RECETTE_5.28.4.md).',
+      ],
+      nl: [
+        'Het verwijderen of migreren van een depot wordt geweigerd zonder verbinding met de Supabase-database (geen enkel lokaal-alleen-uitgevoerde bewerking, ook niet in lokale demomodus).',
+        'Traceerbaarheidsregel: de bewegingsgeschiedenis behoudt het oorspronkelijke depot na een depotmigratie; dit is gedocumenteerd en wordt getoond in het verwijderdialoogvenster.',
+        'Supabase-installatiegids bijgewerkt (versie, scripts 00 tot 25, volgorde van herhaling, startrollen van stap 24) en een acceptatielijst voor publicatie toegevoegd (docs/RECETTE_5.28.4.md).',
+      ],
+    },
+  },
+  {
     version: '5.28.3',
     schemaVersion: '2.10.0',
     date: '2026-11-29',

@@ -131,6 +131,9 @@ BEGIN
 END;
 $$;
 
+COMMENT ON FUNCTION public.migrate_depot_content(TEXT, TEXT) IS
+  'v5.28.4 — Migre les lignes de stock (stk_stock_levels) et les références (stk_products.store_name) d''un dépôt vers un autre. Règle de traçabilité : stk_movements (depot_name, dest_depot_name) N''EST PAS modifié : l''historique conserve le dépôt d''origine (trace d''audit).';
+
 REVOKE ALL ON FUNCTION public.delete_products_bulk(TEXT[]) FROM PUBLIC, anon;
 REVOKE ALL ON FUNCTION public.migrate_depot_content(TEXT, TEXT) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.delete_products_bulk(TEXT[]) TO authenticated, service_role;

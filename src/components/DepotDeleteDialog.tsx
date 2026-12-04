@@ -144,6 +144,12 @@ export const DepotDeleteDialog: React.FC<DepotDeleteDialogProps> = ({ depot, onC
                       'Les quantités d’une même référence déjà présente dans le dépôt cible sont additionnées.',
                       'Quantities of an item already present in the target depot are added together.',
                       'Hoeveelheden van een referentie die al in het doeldepot staat, worden opgeteld.'
+                    )}{' '}
+                    {tr(
+                      language,
+                      'L’historique des mouvements conserve le dépôt d’origine (trace d’audit inchangée).',
+                      'The movement history keeps the original depot (audit trail unchanged).',
+                      'De bewegingsgeschiedenis behoudt het oorspronkelijke depot (auditspoor ongewijzigd).'
                     )}
                   </p>
                 )}

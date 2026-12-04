@@ -2692,6 +2692,33 @@ export async function transitionOrderStatusSupabase(
   }
 }
 
+/**
+ * Écritures tolérantes aux colonnes absentes du schéma : si PostgREST répond
+ * « Could not find the 'X' column of 'table' in the schema cache » (PGRST204), la colonne signalée
+ * est retirée de la ou des lignes envoyées et l'écriture est rejouée (champ purement client comme
+ * rack_location, colonne d'un script SQL pas encore rejoué, cache de schéma périmé…).
+ */
+async function runWithColumnFallback<T extends { error: any }>(
+  meta: Record<string, any> | Record<string, any>[],
+  run: (m: any) => PromiseLike<T>
+): Promise<T> {
+  const strip = (m: any, col: string) => {
+    if (Array.isArray(m)) return m.map((row) => { const { [col]: _omit, ...rest } = row; return rest; });
+    const { [col]: _omit, ...rest } = m;
+    return rest;
+  };
+  const has = (m: any, col: string) => (Array.isArray(m) ? m.some((row) => col in row) : col in m);
+  let current: any = meta;
+  let res = await run(current);
+  for (let i = 0; i < 12 && res.error; i++) {
+    const col = /Could not find the '([^']+)' column/i.exec(String(res.error.message || ''))?.[1];
+    if (!col || !has(current, col)) break;
+    current = strip(current, col);
+    res = await run(current);
+  }
+  return res;
+}
+
 export async function upsertProductToSupabase(
   client: SupabaseClient,
   product: Product,
@@ -2714,29 +2741,14 @@ export async function upsertProductToSupabase(
       updated_at: new Date().toISOString(),
     };
 
-    // Helper fallback if legacy DB schema does not have qr_code column yet
-    const stripUnsupportedColumns = (meta: Record<string, any>) => {
-      const { qr_code, ...legacyMeta } = meta;
-      return legacyMeta;
-    };
-
     // 1. Si l'article existe déjà (par id ou reference), exécuter un UPDATE d'abord pour éviter
     // de déclencher inutilement les triggers BEFORE INSERT de quota sur une simple modification
     if (product.id) {
-      let { data: updatedById, error: updErr } = await client
-        .from(prodTable)
-        .update(productMetadata)
-        .eq('id', product.id)
-        .select('id');
-      if (updErr && (updErr.message?.includes('qr_code') || updErr.code === 'PGRST204')) {
-        const retry = await client
-          .from(prodTable)
-          .update(stripUnsupportedColumns(productMetadata))
-          .eq('id', product.id)
-          .select('id');
-        updatedById = retry.data;
-        updErr = retry.error;
-      }
+      const updRes = await runWithColumnFallback(productMetadata, (m) =>
+        client.from(prodTable).update(m).eq('id', product.id).select('id')
+      );
+      const updatedById = updRes.data;
+      const updErr = updRes.error;
       if (!updErr && Array.isArray(updatedById) && updatedById.length > 0) {
         notifyRealtimeDataMutated('products');
         return { success: true };
@@ -2750,11 +2762,8 @@ export async function upsertProductToSupabase(
       }
     }
 
-    let { error } = await client.from(prodTable).upsert([productMetadata]);
-    if (error && (error.message?.includes('qr_code') || error.code === 'PGRST204')) {
-      const retry = await client.from(prodTable).upsert([stripUnsupportedColumns(productMetadata)]);
-      error = retry.error;
-    }
+    const upRes = await runWithColumnFallback(productMetadata, (m) => client.from(prodTable).upsert([m]));
+    const error = upRes.error;
     if (error) {
       if (error.code === '23505') {
         return {
@@ -2926,12 +2935,10 @@ export async function upsertDepartmentToSupabase(
       order_approval_threshold: dep.order_approval_threshold !== undefined ? Number(dep.order_approval_threshold) : 0,
     };
     // V61 : colonne is_logistics_dept (script 22). Si elle n'existe pas encore, on réessaie sans elle.
-    let { error } = await client
-      .from(depTable)
-      .upsert([{ ...payload, is_logistics_dept: Boolean(dep.is_logistics_dept) }]);
-    if (error) {
-      ({ error } = await client.from(depTable).upsert([payload]));
-    }
+    let { error } = await runWithColumnFallback(
+      { ...payload, is_logistics_dept: Boolean(dep.is_logistics_dept) },
+      (m) => client.from(depTable).upsert([m])
+    );
     if (error) {
       // Fallback for legacy schemas missing require_order_approval or order_approval_threshold
       const legacyDep1 = {
@@ -2979,7 +2986,7 @@ export async function upsertProjectToSupabase(
 ): Promise<boolean> {
   try {
     const projTable = TABLES.projects;
-    const { error } = await client.from(projTable).upsert([proj]);
+    const { error } = await runWithColumnFallback(proj as any, (m) => client.from(projTable).upsert([m]));
     if (error) {
       // Fallback for legacy schemas
       const legacyProj = {
@@ -3018,7 +3025,7 @@ export async function upsertRoleToSupabase(
   role: Role
 ): Promise<boolean> {
   try {
-    const { error } = await client.from(TABLES.roles).upsert([role]);
+    const { error } = await runWithColumnFallback(role as any, (m) => client.from(TABLES.roles).upsert([m]));
     if (!error) notifyRealtimeDataMutated('roles');
     return !error;
   } catch {
@@ -3044,7 +3051,7 @@ export async function upsertSubCategoryToSupabase(
   category: SubCategory
 ): Promise<boolean> {
   try {
-    const { error } = await client.from(TABLES.subCategories).upsert([category]);
+    const { error } = await runWithColumnFallback(category as any, (m) => client.from(TABLES.subCategories).upsert([m]));
     if (!error) notifyRealtimeDataMutated('sub_categories');
     return !error;
   } catch {
@@ -3826,7 +3833,9 @@ export async function upsertOrderToSupabase(
         ...attemptUpdateFields,
       };
 
-      const { error } = await client.from(orderTable).upsert([fullPayload], { onConflict: 'id' });
+      const { error } = await runWithColumnFallback(fullPayload as any, (m) =>
+        client.from(orderTable).upsert([m], { onConflict: 'id' })
+      );
       if (!error) {
         mirrorOrderToSettings(client, {
           ...order,
@@ -4130,20 +4139,20 @@ export async function exportAllLocalDataToSupabase(
     const userTable = TABLES.users;
 
     if (data.roles && data.roles.length > 0) {
-      await client.from(TABLES.roles).upsert(data.roles, { onConflict: 'id' });
+      await runWithColumnFallback(data.roles as any, (m) => client.from(TABLES.roles).upsert(m, { onConflict: 'id' }));
     }
     if (data.departments && data.departments.length > 0) {
-      await client.from(TABLES.departments).upsert(data.departments, { onConflict: 'id' });
+      await runWithColumnFallback(data.departments as any, (m) => client.from(TABLES.departments).upsert(m, { onConflict: 'id' }));
     }
     if (data.projects && data.projects.length > 0) {
-      await client.from(TABLES.projects).upsert(data.projects, { onConflict: 'id' });
+      await runWithColumnFallback(data.projects as any, (m) => client.from(TABLES.projects).upsert(m, { onConflict: 'id' }));
     }
     if (data.subCategories && data.subCategories.length > 0) {
-      await client.from(TABLES.subCategories).upsert(data.subCategories, { onConflict: 'id' });
+      await runWithColumnFallback(data.subCategories as any, (m) => client.from(TABLES.subCategories).upsert(m, { onConflict: 'id' }));
     }
     if (data.products.length > 0) {
       const cleanProducts = data.products.map(({ quantity, ...meta }) => meta);
-      await client.from(prodTable).upsert(cleanProducts, { onConflict: 'id' });
+      await runWithColumnFallback(cleanProducts as any, (m) => client.from(prodTable).upsert(m, { onConflict: 'id' }));
     }
     if (data.users.length > 0) {
       const cleanUsersForDb = data.users.map((u) => {

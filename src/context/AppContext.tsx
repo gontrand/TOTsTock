@@ -8726,6 +8726,21 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const client = getClientSupabase(supabaseUrl, supabaseKey);
       const isTransfer = hasContent && Boolean(reassignToDepotName);
 
+      // v5.28.4 : sans connexion Supabase, ni suppression ni migration de dépôt (aucune procédure
+      // hors ligne avec synchronisation différée : l'opération ne toucherait que l'état local
+      // et le serveur resterait inchangé).
+      if (!client) {
+        return {
+          success: false,
+          message: tr(
+            language,
+            'Suppression impossible sans connexion à la base Supabase : la suppression et la migration d’un dépôt doivent être confirmées par le serveur. Reconnectez-vous puis recommencez.',
+            'Cannot delete without a Supabase connection: deleting or migrating a depot must be confirmed by the server. Reconnect and try again.',
+            'Verwijderen niet mogelijk zonder Supabase-verbinding: het verwijderen of migreren van een depot moet door de server worden bevestigd. Verbind opnieuw en probeer het nog eens.'
+          ),
+        };
+      }
+
       if (isTransfer) {
         const dest = depots.find((d) => d.name.toLowerCase() === String(reassignToDepotName).toLowerCase());
         if (!dest) return { success: false, message: 'Dépôt de destination introuvable.' };
@@ -8807,7 +8822,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           type: 'DEPOT_UPDATED',
           category: 'SYSTEM',
           title: tr(language, 'Dépôt supprimé après migration', 'Depot deleted after migration', 'Depot verwijderd na migratie'),
-          description: `${target.name} → ${reassignToDepotName} (${affectedProducts.length} réf., ${affectedStockLines.length} ligne(s) de stock)`,
+          description: `${target.name} → ${reassignToDepotName} (${affectedProducts.length} réf., ${affectedStockLines.length} ligne(s) de stock ; l’historique des mouvements conserve le dépôt d’origine)`,
           user_name: currentUser?.name || 'Administrateur',
           user_trigram: currentUser?.trigram || 'ADM',
           meta: { status: 'warning' },
