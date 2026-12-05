@@ -17,7 +17,7 @@ Archiver la sortie datée du script : c'est la preuve que la base est conforme �
 ## 3. Ce qui reste à prouver par vous (non automatisable ici)
 | Preuve | Comment | Où l'archiver |
 |---|---|---|
-| Recette fonctionnelle signée | `docs/RECETTE_5.28.10.md` sur une instance de test | dossier de livraison |
+| Recette fonctionnelle signée | `docs/RECETTE_5.28.11.md` sur une instance de test | dossier de livraison |
 | Restauration réelle d'une sauvegarde | restaurer sur une instance vide, puis `npm run check:db` | PV daté |
 | Synchro hors ligne sous charge | scénario de la recette (coupure réseau pendant des saisies) | PV daté |
 | Pilote utilisateur | 1 à 2 semaines avec un site réel, anomalies notées | rapport de pilote |

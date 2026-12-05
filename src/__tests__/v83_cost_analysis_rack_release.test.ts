@@ -51,6 +51,18 @@ describe('5.28.10 — analyse des coûts par chantier', () => {
   });
 });
 
+describe('5.28.11 — analyse des coûts dans l\'application de bureau', () => {
+  it('la liste des chantiers du bureau affiche le bouton, soumis aux permissions', () => {
+    const page = read('src/desktop/pages/DesktopSettingsPage.tsx');
+    expect(page).toContain("import { ProjectCostAnalysisPanel }");
+    expect(page).toContain("userHasPermission('perm_project_cost_analysis')");
+    expect(page).toContain("userHasPermission('perm_prod_view_price')");
+    expect(page).toContain('setCostProject(p)');
+    expect(page).toContain('<ProjectCostAnalysisPanel');
+    expect(page).not.toMatch(/role_id\)?\s*===\s*[1-9]/);
+  });
+});
+
 describe('5.28.10 — emplacement seul persisté', () => {
   it('saveProduct crée un mouvement INVENTORY quand seul l\'emplacement change', () => {
     const src = read('src/context/AppContext.tsx');

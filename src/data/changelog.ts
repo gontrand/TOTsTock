@@ -19,6 +19,30 @@ export interface ChangelogEntry {
  */
 export const RECENT_CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: '5.28.11',
+    schemaVersion: '2.10.0',
+    date: '2026-12-05',
+    title: {
+      fr: 'Analyse des coûts par chantier disponible dans l’application de bureau',
+      en: 'Project cost analysis now available in the desktop app',
+      nl: 'Kostenanalyse per project nu beschikbaar in de desktop-app',
+    },
+    highlights: {
+      fr: [
+        'Application de bureau : le bouton « Analyse des coûts » apparaît désormais sur chaque chantier (Paramètres > Départements & Projets), avec les mêmes droits que sur mobile (analyse des coûts par chantier + affichage des prix).',
+        'Correctif : en 5.28.10 le bouton n’existait que dans la fenêtre mobile « Départements & chantiers » ; la liste des chantiers du bureau n’en avait pas.',
+      ],
+      en: [
+        'Desktop app: the “Cost analysis” button now appears on every project (Settings > Departments & Projects), with the same permissions as on mobile (project cost analysis + price display).',
+        'Fix: in 5.28.10 the button only existed in the mobile “Departments & projects” window; the desktop project list did not have it.',
+      ],
+      nl: [
+        'Desktop-app: de knop “Kostenanalyse” staat nu bij elk project (Instellingen > Afdelingen & Projecten), met dezelfde rechten als op mobiel (kostenanalyse per project + prijsweergave).',
+        'Correctie: in 5.28.10 bestond de knop alleen in het mobiele venster “Afdelingen & projecten”; de desktoplijst had hem niet.',
+      ],
+    },
+  },
+  {
     version: '5.28.10',
     schemaVersion: '2.10.0',
     date: '2026-12-05',

@@ -1,4 +1,4 @@
-# Guide d'Installation et de Mise à Jour — Base Client Supabase TOT Stock (App 5.28.10 — Schéma 2.10.0)
+# Guide d'Installation et de Mise à Jour — Base Client Supabase TOT Stock (App 5.28.11 — Schéma 2.10.0)
 
 Ce document décrit les **trois méthodes officielles** pour installer ou mettre à jour un projet Supabase client TOT Stock en moins de 15 minutes, selon l'ordre **Scripts SQL (`00` à `25`, avec `07` en dernier) → Fonctions Edge → Synchronisation de licence**, sans saisir de secret manuellement dans les Edge Functions.
 

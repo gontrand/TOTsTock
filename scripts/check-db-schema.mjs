@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * TOT Stock — Contrôle du schéma d'une instance Supabase réelle (v5.28.10).
+ * TOT Stock — Contrôle du schéma d'une instance Supabase réelle (v5.28.11).
  *
  * Compare les colonnes attendues (lues dans dist/install.sql : CREATE TABLE + ALTER TABLE … ADD COLUMN)
  * à celles exposées par l'instance (description OpenAPI de PostgREST, GET <URL>/rest/v1/).

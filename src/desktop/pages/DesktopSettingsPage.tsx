@@ -171,6 +171,7 @@ import {
 import { EdgeFunctionsSetupPanel } from '../../components/EdgeFunctionsSetupPanel';
 import { EmailSettingsPanel } from '../../components/EmailSettingsPanel';
 import { AboutAppPanel } from '../../components/AboutAppPanel';
+import { ProjectCostAnalysisPanel } from '../../components/ProjectCostAnalysisPanel';
 import { DepotHoldersSection, DraftDepotHolder } from '../../components/DepotHoldersSection';
 import { resolveAllowedDepotsOnSave } from '../../utils/userPerms';
 
@@ -511,6 +512,12 @@ export const DesktopSettingsPage: React.FC<DesktopSettingsPageProps> = ({
 
   const [projSearch, setProjSearch] = useState('');
   const [projStatusTab, setProjStatusTab] = useState<'IN_PROGRESS' | 'CLOSED' | 'ALL'>('IN_PROGRESS');
+  // v5.28.11 : analyse des coûts par chantier (bureau) — mêmes droits que le modal mobile.
+  const canCostAnalysis =
+    userHasPermission('perm_project_cost_analysis') && userHasPermission('perm_prod_view_price');
+  const [costProject, setCostProject] = useState<
+    React.ComponentProps<typeof ProjectCostAnalysisPanel>['project'] | null
+  >(null);
   const [projectStatusModal, setProjectStatusModal] = useState<{
     project: Project;
     mode: 'CLOSE' | 'REOPEN';
@@ -4470,6 +4477,17 @@ export const DesktopSettingsPage: React.FC<DesktopSettingsPageProps> = ({
                                   <span>Terminer le projet</span>
                                 </button>
                               ))}
+                            {canCostAnalysis && (
+                              <button
+                                type="button"
+                                onClick={() => setCostProject(p)}
+                                className="px-2.5 py-1.5 rounded-lg bg-sky-50 dark:bg-sky-950/50 hover:bg-sky-100 text-sky-700 dark:text-sky-300 text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                                title={tr(language, 'Analyse des coûts', 'Cost analysis', 'Kostenanalyse')}
+                              >
+                                <span aria-hidden>📊</span>
+                                <span>{tr(language, 'Analyse des coûts', 'Cost analysis', 'Kostenanalyse')}</span>
+                              </button>
+                            )}
                             <button
                               type="button"
                               disabled={writeDisabledNoSession}
@@ -4503,6 +4521,9 @@ export const DesktopSettingsPage: React.FC<DesktopSettingsPageProps> = ({
                   </div>
                 )}
 
+                {costProject && canCostAnalysis && (
+                  <ProjectCostAnalysisPanel project={costProject} onClose={() => setCostProject(null)} />
+                )}
                 {projectStatusModal && (
                   <div className="fixed inset-0 z-110 bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-4">
                     <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4">
