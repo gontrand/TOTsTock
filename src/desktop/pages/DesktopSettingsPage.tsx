@@ -823,6 +823,11 @@ export const DesktopSettingsPage: React.FC<DesktopSettingsPageProps> = ({
       setErrorMessage('Le nom et le trigramme sont obligatoires.');
       return false;
     }
+    // v5.28.12 : département obligatoire (aucune présélection, liste vide au départ).
+    if (departments.length > 0 && !userDepartment.trim()) {
+      setErrorMessage('Le département est obligatoire : choisissez-en un dans la liste.');
+      return false;
+    }
     const res = await saveUser(
       {
         id: editingUserId ?? undefined,
@@ -2533,7 +2538,7 @@ export const DesktopSettingsPage: React.FC<DesktopSettingsPageProps> = ({
                         onChange={(val) => setUserDepartment(val)}
                         className="w-full px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
                       >
-                        <option value="">— Aucun / Général —</option>
+                        <option value="">— Choisir un département —</option>
                         {departments.map((d) => (
                           <option key={d.id} value={d.name}>
                             {d.name}
@@ -2638,7 +2643,8 @@ export const DesktopSettingsPage: React.FC<DesktopSettingsPageProps> = ({
                     <div className="col-span-3 flex justify-end items-end">
                       <button
                         type="submit"
-                        className="px-4 py-2 rounded-lg font-bold bg-orange-600 hover:bg-orange-700 text-white cursor-pointer"
+                        disabled={departments.length > 0 && !userDepartment.trim()}
+                        className="px-4 py-2 rounded-lg font-bold bg-orange-600 hover:bg-orange-700 disabled:opacity-50 disabled:cursor-not-allowed text-white cursor-pointer"
                       >
                         {editingUserId !== null ? 'Enregistrer' : '+ Créer utilisateur'}
                       </button>

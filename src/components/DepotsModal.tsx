@@ -453,7 +453,7 @@ export const DepotsModal: React.FC = () => {
     // Default target for transfer: first other depot
     const otherDepots = depots.filter((item) => String(item.id) !== String(d.id));
     if (otherDepots.length > 0) {
-      setTargetTransferDepot(otherDepots[0].name);
+      setTargetTransferDepot('');
       setReassignAction('transfer');
     } else {
       setReassignAction('detach');

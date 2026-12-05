@@ -195,16 +195,17 @@ export const StockTransferModal: React.FC = () => {
     if (!stockTransferModal.open) return;
 
     const srcNames = eligibleSourceDepots.map((d) => d.name);
+    // v5.28.12 : pas de dépôt présélectionné par défaut ; seuls ceux transmis par l'écran appelant (ex. fiche article) sont repris.
     let initSrc = stockTransferModal.initialSourceDepot || '';
     if (!initSrc || !srcNames.includes(initSrc)) {
-      initSrc = srcNames[0] || '';
+      initSrc = '';
     }
 
     const dstOptions = getEligibleDestDepots(initSrc, depots, depotHolders, users);
     const dstNames = dstOptions.map((o) => o.depot.name);
     let initDst = stockTransferModal.initialDestDepot || '';
     if (!initDst || !dstNames.includes(initDst) || initDst === initSrc) {
-      initDst = dstNames[0] || '';
+      initDst = '';
     }
 
     setSourceDepot(initSrc);
@@ -249,8 +250,8 @@ export const StockTransferModal: React.FC = () => {
 
   useEffect(() => {
     const validDstNames = destDepotOptions.map((o) => o.depot.name);
-    if (!destDepot || destDepot === sourceDepot || !validDstNames.includes(destDepot)) {
-      setDestDepot(validDstNames[0] || '');
+    if (destDepot && (destDepot === sourceDepot || !validDstNames.includes(destDepot))) {
+      setDestDepot('');
     }
   }, [sourceDepot, destDepot, destDepotOptions]);
 
@@ -260,7 +261,7 @@ export const StockTransferModal: React.FC = () => {
     setSourceDepot(nextSource);
     const nextDestOpts = getEligibleDestDepots(nextSource, depots, depotHolders, users);
     if (!nextDestOpts.some((o) => o.depot.name === destDepot)) {
-      setDestDepot(nextDestOpts[0]?.depot.name || '');
+      setDestDepot('');
     }
     setLines((prev) =>
       prev.map((line) => {
@@ -848,6 +849,7 @@ export const StockTransferModal: React.FC = () => {
                     recentKey="depots"
                     className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 font-bold text-slate-900 dark:text-white"
                   >
+                    <option value="">{tr(language, '— Choisir le dépôt source —', '— Select source depot —', '— Kies brondepot —')}</option>
                     {eligibleSourceDepots.map((d) => (
                       <option key={String(d.id)} value={d.name}>
                         {d.name}
@@ -894,6 +896,7 @@ export const StockTransferModal: React.FC = () => {
                     recentKey="depots"
                     className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 font-bold text-slate-900 dark:text-white"
                   >
+                    <option value="">{tr(language, '— Choisir le dépôt destination —', '— Select destination depot —', '— Kies doeldepot —')}</option>
                     {destDepotOptions.map((opt) => (
                       <option key={String(opt.depot.id)} value={opt.depot.name}>
                         {opt.depot.name} ({opt.receiverLabel})

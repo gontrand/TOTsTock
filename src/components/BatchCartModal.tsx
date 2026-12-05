@@ -66,8 +66,11 @@ export const BatchCartModal: React.FC = () => {
     () => filterProjectsForSelection(projects, isOut ? 'OUT' : 'IN'),
     [projects, isOut]
   );
+  // v5.28.12 : en mode Entrée, le chantier n'est JAMAIS présélectionné (« Entrée générale »).
+  // Un chantier sur une entrée = retour de chantier, déduit du coût du chantier : il doit être choisi explicitement.
   const [selectedSiteNumber, setSelectedSiteNumber] = useState<string>(() => {
-    const openProjs = filterProjectsForSelection(projects, isOut ? 'OUT' : 'IN');
+    if (!isOut) return '';
+    const openProjs = filterProjectsForSelection(projects, 'OUT');
     return openProjs.length > 0 ? openProjs[0].project_number : '';
   });
   const [loading, setLoading] = useState(false);

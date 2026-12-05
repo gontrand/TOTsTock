@@ -63,6 +63,55 @@ describe('5.28.11 — analyse des coûts dans l\'application de bureau', () => {
   });
 });
 
+describe('5.28.12 — retour de chantier : aucun chantier présélectionné sur une entrée', () => {
+  it('le panier mobile démarre sans chantier en mode Entrée', () => {
+    const cart = read('src/components/BatchCartModal.tsx');
+    expect(cart).toContain('if (!isOut) return \'\';');
+    expect(cart).not.toContain("filterProjectsForSelection(projects, isOut ? 'OUT' : 'IN');\n    return openProjs");
+  });
+});
+
+describe('5.28.12 — saisies explicites (aucune présélection)', () => {
+  it('commandes mobile : ni chantier ni dépôt par défaut, validation bloquée', () => {
+    const src = read('src/components/MaterialOrdersModal.tsx');
+    expect(src).not.toContain('departmentProjects[0]');
+    expect(src).not.toContain("'CH-00';\n    if (!effectiveSite");
+    expect(src).toContain("useState<string>('')");
+    expect(src).toContain('orderDepotName');
+    expect(src).toContain('!(useCustomSite ? customSiteNumber.trim() : selectedSiteNumber.trim())');
+  });
+  it('commandes bureau : chantier et dépôt obligatoires, plus de valeur « CHANTIER »', () => {
+    const src = read('src/desktop/pages/DesktopOrdersPage.tsx');
+    expect(src).not.toContain("|| 'CHANTIER'");
+    expect(src).toContain("useState('');");
+    expect(src).toContain('!orderDepot.trim()');
+    expect(src).toContain('!orderSiteNumber.trim()');
+  });
+  it('transferts : dépôts source et destination non présélectionnés', () => {
+    const src = read('src/components/StockTransferModal.tsx');
+    expect(src).not.toContain('srcNames[0]');
+    expect(src).not.toContain('dstNames[0]');
+    expect(src).not.toContain('validDstNames[0]');
+    expect(src).not.toContain('nextDestOpts[0]');
+    expect(src).toContain('Choisir le dépôt source');
+    expect(src).toContain('Choisir le dépôt destination');
+  });
+  it('migration de dépôt : destination à choisir', () => {
+    const src = read('src/components/DepotDeleteDialog.tsx');
+    expect(src).not.toContain('otherDepots[0]');
+    expect(src).toContain("useState<string>('')");
+  });
+  it('nouvel utilisateur : département obligatoire (mobile et bureau)', () => {
+    const mobile = read('src/components/UsersRolesModal.tsx');
+    const desk = read('src/desktop/pages/DesktopSettingsPage.tsx');
+    expect(mobile).toContain('Le département est obligatoire');
+    expect(mobile).toContain('disabled={!userDepartment.trim()}');
+    expect(mobile).not.toContain("setUserDepartment('Général')");
+    expect(desk).toContain('Le département est obligatoire');
+    expect(desk).toContain('disabled={departments.length > 0 && !userDepartment.trim()}');
+  });
+});
+
 describe('5.28.10 — emplacement seul persisté', () => {
   it('saveProduct crée un mouvement INVENTORY quand seul l\'emplacement change', () => {
     const src = read('src/context/AppContext.tsx');

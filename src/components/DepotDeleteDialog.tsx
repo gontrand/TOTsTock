@@ -37,7 +37,8 @@ export const DepotDeleteDialog: React.FC<DepotDeleteDialogProps> = ({ depot, onC
   );
   const hasContent = refCount > 0 || stockLines.length > 0;
 
-  const [target, setTarget] = useState<string>(otherDepots[0]?.name || '');
+  // v5.28.12 : dépôt de destination de la migration choisi explicitement (aucune présélection).
+  const [target, setTarget] = useState<string>('');
   const [confirmed, setConfirmed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -129,6 +130,7 @@ export const DepotDeleteDialog: React.FC<DepotDeleteDialogProps> = ({ depot, onC
                       recentKey="depots"
                       className="min-w-[10rem] flex-1 px-2 py-1 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg font-bold text-xs outline-none"
                     >
+                      <option value="">{tr(language, '— Choisir le dépôt de destination —', '— Select destination depot —', '— Kies doeldepot —')}</option>
                       {otherDepots.map((d) => (
                         <option key={d.id} value={d.name}>
                           {d.name} {d.code ? `(${d.code})` : ''}

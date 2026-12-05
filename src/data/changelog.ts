@@ -19,6 +19,33 @@ export interface ChangelogEntry {
  */
 export const RECENT_CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: '5.28.12',
+    schemaVersion: '2.10.0',
+    date: '2026-12-05',
+    title: {
+      fr: 'Saisies explicites : chantier, dépôts et département ne sont plus présélectionnés',
+      en: 'Explicit entries: project, depots and department are no longer preselected',
+      nl: 'Expliciete invoer: project, depots en afdeling zijn niet meer vooraf geselecteerd',
+    },
+    highlights: {
+      fr: [
+        'Panier de mouvements (mobile) : en mode Entrée, le champ chantier est vide par défaut (« Entrée générale »). Avant, le premier chantier de la liste était présélectionné et un simple réapprovisionnement était compté comme un retour, ce qui faussait l’analyse des coûts.',
+        'Un retour de chantier se fait en choisissant explicitement le chantier sur une entrée de stock ; il est déduit du coût du chantier.',
+        'Commandes (mobile et bureau) : chantier et dépôt de retrait à choisir explicitement, bouton de validation grisé tant qu’ils ne le sont pas. Transferts : dépôt source et dépôt destination à choisir. Migration de dépôt : dépôt de destination à choisir. Nouvel utilisateur : département obligatoire.',
+      ],
+      en: [
+        'Movement cart (mobile): in Entry mode the project field is empty by default (“General stock entry”). Previously the first project in the list was preselected, so a plain restock was counted as a return and skewed the cost analysis.',
+        'A project return is done by explicitly choosing the project on a stock entry; it is deducted from the project cost.',
+        'Orders (mobile and desktop): job site and pickup depot must be chosen explicitly, the submit button stays disabled until they are. Transfers: source and destination depots must be chosen. Depot migration: destination depot must be chosen. New user: department is required.',
+      ],
+      nl: [
+        'Bewegingsmandje (mobiel): in de modus Invoer is het projectveld standaard leeg (“Algemene invoer”). Voorheen stond het eerste project vooraf geselecteerd, waardoor een gewone aanvulling als retour telde en de kostenanalyse vertekende.',
+        'Een projectretour doe je door expliciet het project te kiezen bij een voorraadinvoer; het wordt van de projectkosten afgetrokken.',
+        'Bestellingen (mobiel en desktop): werf en afhaaldepot moeten expliciet gekozen worden, de verzendknop blijft uitgeschakeld tot dan. Overdrachten: bron- en doeldepot kiezen. Depotmigratie: doeldepot kiezen. Nieuwe gebruiker: afdeling verplicht.',
+      ],
+    },
+  },
+  {
     version: '5.28.11',
     schemaVersion: '2.10.0',
     date: '2026-12-05',

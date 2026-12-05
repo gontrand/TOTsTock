@@ -158,7 +158,10 @@ export const UsersRolesModal: React.FC = () => {
   const [userName, setUserName] = useState('');
   const [userTrigram, setUserTrigram] = useState('');
   const [userEmail, setUserEmail] = useState('');
-  const [userDepartment, setUserDepartment] = useState(() => managedDeptNames[0] || currentUser?.department || 'Général');
+  // v5.28.12 : département à choisir explicitement (liste vide au départ). Seul un responsable qui ne gère qu'un
+  // département le voit présélectionné : il n'a aucun autre choix possible.
+  const defaultUserDepartment = () => (managedDeptNames.length === 1 ? managedDeptNames[0] : '');
+  const [userDepartment, setUserDepartment] = useState(() => defaultUserDepartment());
   const [userPassword, setUserPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [userRoleId, setUserRoleId] = useState<string>('4');
@@ -200,7 +203,7 @@ export const UsersRolesModal: React.FC = () => {
     setUserEmail('');
     setUserPassword('');
     setShowPassword(false);
-    setUserDepartment(managedDeptNames[0] || currentUser?.department || 'Général');
+    setUserDepartment(defaultUserDepartment());
     setUserRoleId('4');
     setUserMustChangePin(true);
     setUserIsPreparer(false);
@@ -222,6 +225,11 @@ export const UsersRolesModal: React.FC = () => {
 
     if (!userName.trim()) {
       setUserFormMsg(tr(language, 'Le nom est obligatoire.', 'Name is required.'));
+      return false;
+    }
+
+    if (!userDepartment.trim()) {
+      setUserFormMsg(tr(language, 'Le département est obligatoire : choisissez-en un dans la liste.', 'Department is required: please pick one from the list.'));
       return false;
     }
 
@@ -691,7 +699,7 @@ export const UsersRolesModal: React.FC = () => {
                           setUserTrigram('');
                           setUserEmail('');
                           setUserPassword('');
-                          setUserDepartment('Général');
+                          setUserDepartment(defaultUserDepartment());
                           setUserBinomeId('');
                         }}
                         className="text-[11px] px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:text-slate-900 border border-slate-300 dark:border-slate-700 transition cursor-pointer font-extrabold shadow-2xs"
@@ -770,6 +778,7 @@ export const UsersRolesModal: React.FC = () => {
                         }}
                         className={`w-full p-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 outline-none ${isDeptManager && editingUserId !== null ? 'opacity-60 cursor-not-allowed' : ''}`}
                       >
+                        <option value="">{tr(language, '— Choisir un département —', '— Select a department —')}</option>
                         {!isDeptManager && <option value="Général">{tr(language, 'Général', 'General')}</option>}
                         {(isDeptManager ? managedDeptNames : departments.map((d) => d.name)).map((deptName) => (
                           <option key={deptName} value={deptName}>
@@ -1204,7 +1213,8 @@ export const UsersRolesModal: React.FC = () => {
                     </button>
                     <button
                       type="submit"
-                      className="px-4 py-1.5 rounded-lg bg-orange-600 hover:bg-orange-700 text-white font-bold"
+                      disabled={!userDepartment.trim()}
+                      className="px-4 py-1.5 rounded-lg bg-orange-600 hover:bg-orange-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold"
                     >
                       {editingUserId ? t('user_update_btn') : t('user_save_btn')}
                     </button>

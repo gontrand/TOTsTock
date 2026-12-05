@@ -236,7 +236,8 @@ export const DesktopOrdersPage: React.FC<DesktopOrdersPageProps> = ({
   const [newOrderOpen, setNewOrderOpen] = useState(false);
   const [orderSiteNumber, setOrderSiteNumber] = useState('');
   const [orderDepartment, setOrderDepartment] = useState('');
-  const [orderDepot, setOrderDepot] = useState(depots[0]?.name || 'Dépôt Principal');
+  // v5.28.12 : aucun dépôt présélectionné, l'utilisateur le choisit explicitement.
+  const [orderDepot, setOrderDepot] = useState('');
   const [orderNotes, setOrderNotes] = useState('');
   const [catalogQuery, setCatalogQuery] = useState('');
   const [submittingOrder, setSubmittingOrder] = useState(false);
@@ -570,8 +571,16 @@ export const DesktopOrdersPage: React.FC<DesktopOrdersPageProps> = ({
   const performCreateOrderSubmit = async (): Promise<boolean> => {
     if (orderCart.length === 0) return false;
     setNewOrderError(null);
+    if (!orderSiteNumber.trim()) {
+      setNewOrderError(tr(language, 'Le numéro de chantier est obligatoire.', 'The job site number is required.', 'Het werfnummer is verplicht.'));
+      return false;
+    }
+    if (!orderDepot.trim()) {
+      setNewOrderError(tr(language, 'Veuillez choisir un dépôt.', 'Please select a depot.', 'Kies een depot.'));
+      return false;
+    }
     const siteCheck = validateProjectForOutflowOrOrder(
-      orderSiteNumber || 'CHANTIER',
+      orderSiteNumber.trim(),
       projects,
       language
     );
@@ -584,8 +593,8 @@ export const DesktopOrdersPage: React.FC<DesktopOrdersPageProps> = ({
     setSubmittingOrder(true);
     try {
       const res = await submitMaterialOrder(
-        orderSiteNumber || 'CHANTIER',
-        orderDepot || undefined,
+        orderSiteNumber.trim(),
+        orderDepot.trim(),
         orderNotes || undefined
       );
       if (res.success) {
@@ -739,7 +748,8 @@ export const DesktopOrdersPage: React.FC<DesktopOrdersPageProps> = ({
     const q = catalogQuery.toLowerCase().trim();
     return products
       .filter((p) => {
-        if (orderDepot && p.store_name && p.store_name !== orderDepot) return false;
+        if (!orderDepot) return false;
+        if (p.store_name && p.store_name !== orderDepot) return false;
         if (!q) return true;
         return `${p.reference} ${p.brand} ${p.model}`
           .toLowerCase()
@@ -1715,6 +1725,7 @@ export const DesktopOrdersPage: React.FC<DesktopOrdersPageProps> = ({
                     recentKey="depots"
                     className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 font-semibold disabled:opacity-60"
                   >
+                    <option value="">{tr(language, '— Choisir un dépôt —', '— Select a depot —', '— Kies een depot —')}</option>
                     {visibleDepots.map((d) => (
                       <option key={d.id} value={d.name}>
                         {d.name}
@@ -1777,12 +1788,14 @@ export const DesktopOrdersPage: React.FC<DesktopOrdersPageProps> = ({
               <div className="border border-slate-200 dark:border-slate-800 rounded-xl p-4 space-y-3">
                 <div className="flex items-center justify-between">
                   <span className="font-bold text-slate-800 dark:text-slate-200">
-                    {tr(
-                      language,
-                      `Ajouter des articles du dépôt « ${orderDepot} »`,
-                      `Add items from depot "${orderDepot}"`,
-                      `Artikelen toevoegen uit depot "${orderDepot}"`
-                    )}
+                    {!orderDepot
+                      ? tr(language, 'Choisissez d’abord un dépôt pour afficher ses articles', 'Select a depot first to list its items', 'Kies eerst een depot om de artikelen te tonen')
+                      : tr(
+                          language,
+                          `Ajouter des articles du dépôt « ${orderDepot} »`,
+                          `Add items from depot "${orderDepot}"`,
+                          `Artikelen toevoegen uit depot "${orderDepot}"`
+                        )}
                   </span>
                 </div>
                 <input
@@ -1906,6 +1919,7 @@ export const DesktopOrdersPage: React.FC<DesktopOrdersPageProps> = ({
                   disabled={
                     orderCart.length === 0 ||
                     !orderSiteNumber.trim() ||
+                    !orderDepot.trim() ||
                     submittingOrder ||
                     writeDisabledByAuth
                   }

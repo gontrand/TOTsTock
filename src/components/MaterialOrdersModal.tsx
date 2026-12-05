@@ -165,9 +165,10 @@ export const MaterialOrdersModal: React.FC = () => {
     return activeProjects;
   }, [activeProjects, userDeptObj]);
 
+  // v5.28.12 : aucun chantier ni dépôt présélectionné par défaut : l'utilisateur les choisit explicitement.
   const [selectedSiteNumber, setSelectedSiteNumber] = useState<string>(() => {
     if (activeBasket?.site_number) return activeBasket.site_number;
-    return departmentProjects.length > 0 ? departmentProjects[0].project_number : '';
+    return '';
   });
 
   // Synchronise le chantier choisi avec celui spécifiquement attribué à ce panier
@@ -184,25 +185,13 @@ export const MaterialOrdersModal: React.FC = () => {
         setUseCustomSite(true);
         setCustomSiteNumber(activeBasket.site_number);
       }
-    } else if (departmentProjects.length > 0) {
-      const defaultSite = departmentProjects[0].project_number;
-      setSelectedSiteNumber(defaultSite);
+    } else {
+      setSelectedSiteNumber('');
+      setCustomSiteNumber('');
       setUseCustomSite(false);
-      updateOrderBasketSite(activeBasket.id, defaultSite);
     }
   }, [activeBasket?.id, activeBasket?.site_number, departmentProjects, updateOrderBasketSite]);
 
-  // Garantit que toutes les miniatures de paniers disposent immédiatement d'un numéro de chantier
-  useEffect(() => {
-    if (departmentProjects.length > 0) {
-      const defaultSite = departmentProjects[0].project_number;
-      orderBaskets.forEach((b) => {
-        if (!b.site_number) {
-          updateOrderBasketSite(b.id, defaultSite);
-        }
-      });
-    }
-  }, [orderBaskets, departmentProjects, updateOrderBasketSite]);
 
   const handleSiteSelectChange = (newSite: string) => {
     setSelectedSiteNumber(newSite);
@@ -219,8 +208,7 @@ export const MaterialOrdersModal: React.FC = () => {
   };
 
   const handleCreateNewBasket = () => {
-    const defaultSite = departmentProjects[0]?.project_number;
-    const newId = createOrderBasket(undefined, undefined, defaultSite);
+    const newId = createOrderBasket(undefined, undefined, undefined);
     setEditingBasketNameId(newId);
     setBasketNameInput('');
   };
@@ -233,9 +221,7 @@ export const MaterialOrdersModal: React.FC = () => {
 
   const [customSiteNumber, setCustomSiteNumber] = useState<string>('');
   const [useCustomSite, setUseCustomSite] = useState<boolean>(false);
-  const [selectedDepot, setSelectedDepot] = useState<string>(() => {
-    return depots.length > 0 ? depots[0].name : 'Dépôt Principal';
-  });
+  const [selectedDepot, setSelectedDepot] = useState<string>('');
   const [orderNotes, setOrderNotes] = useState<string>('');
   const [editingBasketNameId, setEditingBasketNameId] = useState<string | null>(null);
   const [basketNameInput, setBasketNameInput] = useState<string>('');
@@ -515,7 +501,6 @@ export const MaterialOrdersModal: React.FC = () => {
   const activeEffectiveSite = (
     (useCustomSite ? customSiteNumber.trim() : selectedSiteNumber.trim()) ||
     activeBasket?.site_number ||
-    departmentProjects[0]?.project_number ||
     'CH-00'
   ).toUpperCase();
 
@@ -539,6 +524,12 @@ export const MaterialOrdersModal: React.FC = () => {
       return;
     }
 
+    const orderDepotName = (orderCart[0]?.depot_name || selectedDepot || '').trim();
+    if (!orderDepotName) {
+      setToastError(tr(language, 'Veuillez choisir le dépôt / magasin de retrait.', 'Please select the pickup warehouse.'));
+      return;
+    }
+
     const projValidation = validateProjectForOutflowOrOrder(site, projects, language);
     if (!projValidation.valid) {
       setToastError(projValidation.message || `Le projet ${site} est terminé : sortie impossible`);
@@ -558,15 +549,15 @@ export const MaterialOrdersModal: React.FC = () => {
     setConfirmDialog({
       title: tr(language, 'Transmettre la commande au magasin ?', 'Transmit order to warehouse?'),
       message: language === 'fr'
-        ? `Êtes-vous sûr de vouloir valider et transmettre le panier « ${basketName} » au magasin ?\n\n• N° Commande (${isOfflineMode ? 'Mode Hors-Ligne _OFF' : 'Unicité Serveur'}) : ${previewNum}\n• Chantier : 🏗️ ${site}${siteProj?.project_name ? ` (${siteProj.project_name})` : ''}\n• Contenu : ${orderCart.length} référence(s), ${totalUnits} pièces${canViewPrices && totalCartCost > 0 ? ` • ${formatCurrency(totalCartCost)}` : ''}\n• Dépôt de retrait : 🏢 ${selectedDepot}`
-        : `Validate and transmit order for basket "${basketName}" to warehouse?\n\n• Order #: ${previewNum}\n• Site: ${site}\n• Items: ${orderCart.length} refs, ${totalUnits} pcs\n• Depot: ${selectedDepot}`,
+        ? `Êtes-vous sûr de vouloir valider et transmettre le panier « ${basketName} » au magasin ?\n\n• N° Commande (${isOfflineMode ? 'Mode Hors-Ligne _OFF' : 'Unicité Serveur'}) : ${previewNum}\n• Chantier : 🏗️ ${site}${siteProj?.project_name ? ` (${siteProj.project_name})` : ''}\n• Contenu : ${orderCart.length} référence(s), ${totalUnits} pièces${canViewPrices && totalCartCost > 0 ? ` • ${formatCurrency(totalCartCost)}` : ''}\n• Dépôt de retrait : 🏢 ${orderDepotName}`
+        : `Validate and transmit order for basket "${basketName}" to warehouse?\n\n• Order #: ${previewNum}\n• Site: ${site}\n• Items: ${orderCart.length} refs, ${totalUnits} pcs\n• Depot: ${orderDepotName}`,
       confirmText: tr(language, 'Confirmer la transmission', 'Confirm & Transmit'),
       cancelText: tr(language, 'Annuler', 'Cancel'),
       isDanger: false,
       onConfirm: async () => {
         setIsSubmitting(true);
         try {
-          const res = await submitMaterialOrder(site, selectedDepot, orderNotes, activeBasket?.id);
+          const res = await submitMaterialOrder(site, orderDepotName, orderNotes, activeBasket?.id);
           if (res.success) {
             setSubmitSuccessMsg(res.message);
             setOrderNotes('');
@@ -589,12 +580,15 @@ export const MaterialOrdersModal: React.FC = () => {
       setToastError(tr(language, 'Ce panier est vide. Ajoutez des articles avant de le transmettre.', 'This basket is empty.'));
       return;
     }
-    const effectiveSite =
+    const effectiveSite = (
       basket.site_number ||
       (basket.id === activeOrderBasketId ? (useCustomSite ? customSiteNumber : selectedSiteNumber) : undefined) ||
-      departmentProjects[0]?.project_number ||
-      activeProjects[0]?.project_number ||
-      'CH-00';
+      ''
+    ).trim();
+    if (!effectiveSite) {
+      setToastError(tr(language, 'Veuillez sélectionner ou renseigner un code chantier.', 'Please select or enter a site code.'));
+      return;
+    }
     const projValidation = validateProjectForOutflowOrOrder(effectiveSite, projects, language);
     if (!projValidation.valid) {
       setToastError(projValidation.message || `Le projet ${effectiveSite} est terminé : sortie impossible`);
@@ -603,7 +597,11 @@ export const MaterialOrdersModal: React.FC = () => {
     const totalUnits = basket.items.reduce((acc: number, it: MaterialOrderItem) => acc + (it.quantity || 0), 0);
     const totalCost = basket.items.reduce((acc: number, it: MaterialOrderItem) => acc + (it.quantity || 0) * (it.unit_price || 0), 0);
     const siteProj = projects.find((p) => p.project_number.toUpperCase() === effectiveSite.toUpperCase());
-    const depotName = basket.depot_name || selectedDepot || 'Dépôt Principal';
+    const depotName = (basket.depot_name || (basket.id === activeOrderBasketId ? selectedDepot : '') || '').trim();
+    if (!depotName) {
+      setToastError(tr(language, 'Veuillez choisir le dépôt / magasin de retrait.', 'Please select the pickup warehouse.'));
+      return;
+    }
     const previewNum = computeNextOrderNumber(
       effectiveSite.toUpperCase(),
       formatOrderDatePrefix(new Date()),
@@ -1420,8 +1418,6 @@ export const MaterialOrdersModal: React.FC = () => {
                                 const effectiveBasketSite =
                                   basket.site_number ||
                                   (basket.id === activeOrderBasketId ? (useCustomSite ? customSiteNumber : selectedSiteNumber) : undefined) ||
-                                  departmentProjects[0]?.project_number ||
-                                  projects[0]?.project_number ||
                                   '';
                                 const siteProj = projects.find(
                                   (p) => p.project_number.toUpperCase() === effectiveBasketSite.toUpperCase()
@@ -1588,8 +1584,6 @@ export const MaterialOrdersModal: React.FC = () => {
                           const effectiveMiniSite =
                             basket.site_number ||
                             (basket.id === activeOrderBasketId ? (useCustomSite ? customSiteNumber : selectedSiteNumber) : undefined) ||
-                            departmentProjects[0]?.project_number ||
-                            projects[0]?.project_number ||
                             '';
                           const miniProj = projects.find(
                             (p) => p.project_number.toUpperCase() === effectiveMiniSite.toUpperCase()
@@ -2212,17 +2206,16 @@ export const MaterialOrdersModal: React.FC = () => {
                         onChange={(val) => handleSiteSelectChange(val)}
                         className="w-full text-xs p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 outline-none font-bold"
                       >
-                        {departmentProjects.length === 0 ? (
-                          <option value="">
-                            {tr(language, 'Aucun chantier pour votre département', 'No site for your department')}
+                        <option value="">
+                          {departmentProjects.length === 0
+                            ? tr(language, 'Aucun chantier pour votre département', 'No site for your department')
+                            : tr(language, '— Choisir un chantier —', '— Select a site —')}
+                        </option>
+                        {departmentProjects.map((p) => (
+                          <option key={p.id} value={p.project_number}>
+                            {p.project_number} — {p.project_name}
                           </option>
-                        ) : (
-                          departmentProjects.map((p) => (
-                            <option key={p.id} value={p.project_number}>
-                              {p.project_number} — {p.project_name}
-                            </option>
-                          ))
-                        )}
+                        ))}
                       </SearchableSelect>
                     )}
                   </div>
@@ -2241,6 +2234,7 @@ export const MaterialOrdersModal: React.FC = () => {
                         orderCart.length > 0 ? 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 cursor-not-allowed' : ''
                       }`}
                     >
+                      <option value="">{tr(language, '— Choisir un dépôt —', '— Select a warehouse —')}</option>
                       {depots.map((d) => (
                         <option key={String(d.id)} value={d.name}>
                           {d.name} {d.code ? `(${d.code})` : ''}
@@ -2277,7 +2271,12 @@ export const MaterialOrdersModal: React.FC = () => {
                 {/* Submit Button */}
                 <button
                   type="submit"
-                  disabled={isSubmitting || writeDisabledByAuth}
+                  disabled={
+                    isSubmitting ||
+                    writeDisabledByAuth ||
+                    !(useCustomSite ? customSiteNumber.trim() : selectedSiteNumber.trim()) ||
+                    !(orderCart[0]?.depot_name || selectedDepot).trim()
+                  }
                   title={writeDisabledByAuth ? NO_AUTH_SESSION_BANNER_MESSAGE : undefined}
                   className="w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-orange-500 to-amber-600 hover:from-orange-600 hover:to-amber-700 text-white font-extrabold text-sm shadow-lg shadow-orange-500/25 flex items-center justify-center gap-2 transition active:scale-98 cursor-pointer disabled:opacity-50"
                 >
