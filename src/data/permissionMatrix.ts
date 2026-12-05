@@ -291,6 +291,14 @@ export const MENU_PERMISSION_GROUPS: MenuGroup[] = [
         icon: '💰',
       },
       {
+        key: 'perm_project_cost_analysis',
+        labelFr: 'Bouton « Analyse des coûts par chantier »',
+        labelEn: 'Button "Project cost analysis"',
+        descFr: 'Départements & chantiers : coûts de sortie/retour par chantier (exige aussi l\'affichage des prix)',
+        descEn: 'Departments & projects: issue/return costs per project (also requires price display)',
+        icon: '📊',
+      },
+      {
         key: 'perm_inv_btn_scan',
         labelFr: 'Bouton « Scanner QR Code / Code-barres »',
         labelEn: 'Button "Scan QR / Barcode"',

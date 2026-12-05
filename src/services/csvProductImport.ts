@@ -19,7 +19,13 @@ export type CsvImportTargetField =
   | 'barcode'
   | 'manufacturer_ref'
   | 'supplier_1_name'
-  | 'ref_supplier_1';
+  | 'ref_supplier_1'
+  | 'supplier_2_name'
+  | 'ref_supplier_2'
+  | 'tags'
+  | 'room_name'
+  | 'shelf_name'
+  | 'qr_code';
 
 export type CsvColumnMapping = Partial<Record<CsvImportTargetField, string>>;
 
@@ -196,8 +202,14 @@ export function guessCsvColumnMapping(headers: string[]): CsvColumnMapping {
     { field: 'unit_price', regex: /^(prix|prix_ht|prix_unitaire|unit_price|price|pu)$/i },
     { field: 'barcode', regex: /^(code[-_ ]?barres|ean|barcode|gtin)$/i },
     { field: 'manufacturer_ref', regex: /^(r[eé]f[-_ ]?fabricant|oem|manufacturer_ref)$/i },
-    { field: 'supplier_1_name', regex: /^(fournisseur|supplier|fournisseur_1)$/i },
-    { field: 'ref_supplier_1', regex: /^(r[eé]f[-_ ]?fournisseur|supplier_ref)$/i },
+    { field: 'supplier_1_name', regex: /^(fournisseur|supplier|fournisseur_1|supplier_1|supplier_1_name)$/i },
+    { field: 'ref_supplier_1', regex: /^(r[eé]f[-_ ]?fournisseur|r[eé]f[-_ ]?fournisseur[-_ ]?1|supplier_ref|supplier_ref_1|ref_supplier_1)$/i },
+    { field: 'supplier_2_name', regex: /^(fournisseur[-_ ]?2|supplier[-_ ]?2|supplier_2_name)$/i },
+    { field: 'ref_supplier_2', regex: /^(r[eé]f[-_ ]?fournisseur[-_ ]?2|supplier[-_ ]?ref[-_ ]?2|ref_supplier_2)$/i },
+    { field: 'tags', regex: /^(tags?|[eé]tiquettes?|mots?[-_ ]?cl[eé]s?)$/i },
+    { field: 'room_name', regex: /^(pi[eè]ce|salle|room|room_name)$/i },
+    { field: 'shelf_name', regex: /^([eé]t[aà]g[eè]re|shelf|shelf_name)$/i },
+    { field: 'qr_code', regex: /^(qr[-_ ]?code|qr)$/i },
   ];
 
   for (const header of headers) {
@@ -287,6 +299,12 @@ export function validateCsvProductImport(params: {
     const manufacturerRef = neutralizeFormulaInjectionOnImport(getCell('manufacturer_ref'));
     const supplier1Name = neutralizeFormulaInjectionOnImport(getCell('supplier_1_name'));
     const refSupplier1 = neutralizeFormulaInjectionOnImport(getCell('ref_supplier_1'));
+    const supplier2Name = neutralizeFormulaInjectionOnImport(getCell('supplier_2_name'));
+    const refSupplier2 = neutralizeFormulaInjectionOnImport(getCell('ref_supplier_2'));
+    const tags = neutralizeFormulaInjectionOnImport(getCell('tags'));
+    const roomName = neutralizeFormulaInjectionOnImport(getCell('room_name'));
+    const shelfName = neutralizeFormulaInjectionOnImport(getCell('shelf_name'));
+    const qrCode = neutralizeFormulaInjectionOnImport(getCell('qr_code'));
 
     const normRef = reference.toLowerCase();
     const normStore = storeName.trim().toLowerCase();
@@ -369,14 +387,17 @@ export function validateCsvProductImport(params: {
       quantity: Math.trunc(qtyRes.value),
       min_stock_alert: Math.trunc(minAlertRes.value),
       store_name: storeName,
-      room_name: existingProduct?.room_name || '',
-      shelf_name: existingProduct?.shelf_name || '',
+      room_name: roomName || existingProduct?.room_name || firstRowInFile?.productDraft.room_name || '',
+      shelf_name: shelfName || existingProduct?.shelf_name || firstRowInFile?.productDraft.shelf_name || '',
       rack_location: rackLocation || existingProduct?.rack_location || '',
       barcode: barcode || existingProduct?.barcode || firstRowInFile?.productDraft.barcode || reference,
-      qr_code: existingProduct?.qr_code || reference,
+      qr_code: qrCode || existingProduct?.qr_code || firstRowInFile?.productDraft.qr_code || reference,
+      tags: tags || existingProduct?.tags || firstRowInFile?.productDraft.tags || '',
       manufacturer_ref: manufacturerRef || existingProduct?.manufacturer_ref || '',
       supplier_1_name: supplier1Name || existingProduct?.supplier_1_name || '',
       ref_supplier_1: refSupplier1 || existingProduct?.ref_supplier_1 || '',
+      supplier_2_name: supplier2Name || existingProduct?.supplier_2_name || firstRowInFile?.productDraft.supplier_2_name || '',
+      ref_supplier_2: refSupplier2 || existingProduct?.ref_supplier_2 || firstRowInFile?.productDraft.ref_supplier_2 || '',
     };
 
     const validatedRow: ValidatedCsvProductRow = {
@@ -428,6 +449,15 @@ export function buildCsvImportTemplateContent(): string {
     'unit_price',
     'barcode',
     'manufacturer_ref',
+    'description',
+    'tags',
+    'supplier_1_name',
+    'ref_supplier_1',
+    'supplier_2_name',
+    'ref_supplier_2',
+    'room_name',
+    'shelf_name',
+    'qr_code',
   ];
   const sample1 = [
     'VIS-M8-40',
@@ -441,6 +471,15 @@ export function buildCsvImportTemplateContent(): string {
     '0.18',
     '3258951234567',
     'WU-00840',
+    'Vis hexagonale tête 6 pans, acier inox A2',
+    'visserie, inox',
+    'Würth',
+    'WU-0057-840',
+    'Distrimo',
+    'DI-VIS-M8-40',
+    'Salle A',
+    'Étagère 2',
+    'VIS_M8-40',
   ];
   const sample2 = [
     'DISJ-20A-C',
@@ -454,6 +493,15 @@ export function buildCsvImportTemplateContent(): string {
     '14.50',
     '3303432012345',
     'A9N21024',
+    'Disjoncteur modulaire 20 A, courbe C',
+    'électricité, tableau',
+    'Rexel',
+    'RX-A9N21024',
+    '',
+    '',
+    'Salle B',
+    'Étagère 5',
+    '',
   ];
 
   return '\uFEFF' + [headers.join(';'), sample1.join(';'), sample2.join(';')].join('\r\n');

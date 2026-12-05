@@ -1,4 +1,4 @@
-# Guide d'Installation et de Mise à Jour — Base Client Supabase TOT Stock (App 5.28.8 — Schéma 2.10.0)
+# Guide d'Installation et de Mise à Jour — Base Client Supabase TOT Stock (App 5.28.10 — Schéma 2.10.0)
 
 Ce document décrit les **trois méthodes officielles** pour installer ou mettre à jour un projet Supabase client TOT Stock en moins de 15 minutes, selon l'ordre **Scripts SQL (`00` à `25`, avec `07` en dernier) → Fonctions Edge → Synchronisation de licence**, sans saisir de secret manuellement dans les Edge Functions.
 
@@ -87,7 +87,8 @@ Cette commande génère dans `supabase/migrations/` la séquence complète ordon
 23. `20261005069999_23_incremental_sync_updated_at.sql` (`23_incremental_sync_updated_at.sql`)
 24. `20261005069999_24_perm_only_policies.sql` (`24_perm_only_policies.sql`)
 25. `20261005069999_25_bulk_delete_and_depot_migration.sql` (`25_bulk_delete_and_depot_migration.sql`)
-26. `20261005070000_07_app_compat.sql` (`07_app_compat.sql` — toujours en dernier)
+26. `20261005069999_26_products_missing_columns.sql` (`26_products_missing_columns.sql`)
+27. `20261005070000_07_app_compat.sql` (`07_app_compat.sql` — toujours en dernier)
 
 ### 2. Lier le projet et pousser les migrations SQL
 
@@ -251,8 +252,9 @@ Lors d'une ré-exécution manuelle ou corrective des scripts SQL, **il faut touj
 21. `23_incremental_sync_updated_at.sql` (synchronisation incrémentale `updated_at`)
 22. `24_perm_only_policies.sql` (politiques 100 % permissions, liste blanche `anon`, permissions de départ des rôles de base)
 23. `25_bulk_delete_and_depot_migration.sql` (suppression en masse, `migrate_depot_content`)
-24. `07_app_compat.sql` (table `core_app_compat`, `diagnostic_installation()` et durcissement final des fonctions `SECURITY DEFINER`)
-25. *(Optionnel, une fois tous les clients à jour)* `10_drop_compat_views.sql` (suppression des vues de compatibilité d'anciens noms)
+24. `26_products_missing_columns.sql` (colonnes `qr_code` et `rack_location` de `stk_products`)
+25. `07_app_compat.sql` (table `core_app_compat`, `diagnostic_installation()` et durcissement final des fonctions `SECURITY DEFINER`)
+26. *(Optionnel, une fois tous les clients à jour)* `10_drop_compat_views.sql` (suppression des vues de compatibilité d'anciens noms)
 
 > **Purge intégrale des règles RLS anciennes** : Les scripts `02_rls_hardening.sql`, `03_rpc_stock_and_orders.sql`, `04_mouvements_et_depots_vehicules.sql`, `05_rpc_admin_users.sql`, `07_app_compat.sql` et `08_print_jobs.sql` interrogent `pg_policies` et suppriment **toutes** les règles RLS existantes sur chaque table protégée (quel que soit leur nom historique ou personnalisé) avant de recréer immédiatement les règles attendues dans le même script. **Après rejeu, aucune règle ancienne ne subsiste** (ni règle ouverte `USING (true)` héritée d'une installation initiale, ni règle récursive sur `public.users`).
 >

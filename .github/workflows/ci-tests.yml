@@ -1,0 +1,64 @@
+# ==============================================================================
+# TOT Stock — Contrôle qualité : typage + tests, avec conservation des résultats
+# ==============================================================================
+# À chaque push / PR : `tsc --noEmit`, `vitest run`, contrôle version et SQL.
+# Les résultats (JUnit XML + journal) sont conservés 90 jours comme artefact
+# « resultats-tests » : c'est la PREUVE d'exécution (voir docs/PREUVES_EXECUTION.md).
+# ==============================================================================
+name: TOT Stock — Tests
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    name: Typage, tests et contrôles
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+
+      - name: Contrôles version et SQL
+        run: |
+          mkdir -p test-results
+          { node scripts/check-version.mjs && node scripts/build-sql.mjs && node scripts/build-sql.mjs --check; } 2>&1 | tee test-results/controles.log
+
+      - name: Typage TypeScript
+        run: npx tsc --noEmit 2>&1 | tee test-results/typage.log
+
+      - name: Tests unitaires (JUnit)
+        run: npx vitest run --reporter=default --reporter=junit --outputFile.junit=test-results/junit.xml 2>&1 | tee test-results/vitest.log
+
+      - name: Résumé dans l'onglet du travail
+        if: always()
+        run: |
+          {
+            echo "### Résultats des tests — $(node -p "require('./package.json').version")"
+            echo
+            echo "Commit : \`${GITHUB_SHA}\`"
+            echo
+            tail -n 8 test-results/vitest.log 2>/dev/null | sed 's/^/    /'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Conserver les résultats (preuve d'exécution)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: resultats-tests
+          path: test-results/
+          retention-days: 90

@@ -19,6 +19,60 @@ export interface ChangelogEntry {
  */
 export const RECENT_CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: '5.28.10',
+    schemaVersion: '2.10.0',
+    date: '2026-12-05',
+    title: {
+      fr: 'Analyse des coûts par chantier, emplacement enregistré seul et preuves d’exécution',
+      en: 'Project cost analysis, location-only edits saved and execution evidence',
+      nl: 'Kostenanalyse per project, alleen-locatie-wijziging opgeslagen en uitvoeringsbewijzen',
+    },
+    highlights: {
+      fr: [
+        'Départements & chantiers : nouveau bouton « Analyse des coûts » par chantier (sorties moins retours, par article, catégorie, mois, utilisateur et dépôt, filtre par dates, export CSV, articles sans prix signalés). Nouvelle permission « perm_project_cost_analysis », qui exige aussi l’affichage des prix.',
+        'Modifier uniquement l’emplacement d’un article existant (sans changer la quantité) est désormais enregistré (mouvement d’inventaire de quantité nulle « Changement d’emplacement »).',
+        'Preuves d’exécution : workflow GitHub « TOT Stock — Tests » (résultats JUnit conservés 90 jours) et script scripts/check-db-schema.mjs qui compare le schéma d’une instance Supabase réelle à dist/install.sql. Procédures PDF régénérées.',
+      ],
+      en: [
+        'Departments & projects: new “Cost analysis” button per project (issues minus returns, by item, category, month, user and depot, date filter, CSV export, items without price flagged). New permission “perm_project_cost_analysis”, which also requires price display.',
+        'Editing only the location of an existing item (quantity unchanged) is now saved (zero-quantity inventory movement “Location change”).',
+        'Execution evidence: GitHub workflow “TOT Stock — Tests” (JUnit results kept 90 days) and scripts/check-db-schema.mjs, which compares a real Supabase instance schema with dist/install.sql. Procedure PDFs regenerated.',
+      ],
+      nl: [
+        'Afdelingen & projecten: nieuwe knop “Kostenanalyse” per project (uitgiften min retouren, per artikel, categorie, maand, gebruiker en depot, datumfilter, CSV-export, artikelen zonder prijs gemarkeerd). Nieuwe permissie “perm_project_cost_analysis”, die ook prijsweergave vereist.',
+        'Alleen de locatie van een bestaand artikel wijzigen (hoeveelheid ongewijzigd) wordt nu opgeslagen (inventarisbeweging met hoeveelheid nul “Locatiewijziging”).',
+        'Uitvoeringsbewijzen: GitHub-workflow “TOT Stock — Tests” (JUnit-resultaten 90 dagen bewaard) en scripts/check-db-schema.mjs, dat het schema van een echte Supabase-instantie met dist/install.sql vergelijkt. Procedure-PDF’s opnieuw gegenereerd.',
+      ],
+    },
+  },
+  {
+    version: '5.28.9',
+    schemaVersion: '2.10.0',
+    date: '2026-12-05',
+    title: {
+      fr: 'Import CSV complet et enregistrement sans perte silencieuse',
+      en: 'Complete CSV import and no silent data loss on save',
+      nl: 'Volledige CSV-import en geen stille gegevensverlies bij opslaan',
+    },
+    highlights: {
+      fr: [
+        'Import CSV : tags, fournisseur 2 et sa référence, pièce, étagère et QR Code sont désormais importables, en plus des champs existants ; une cellule vide conserve la valeur déjà enregistrée. Le fichier modèle est complété.',
+        'Enregistrement d’un article : seules les colonnes qr_code et rack_location peuvent être écartées si la base ne les a pas encore, avec un avertissement affiché. Toute autre colonne manquante fait échouer l’enregistrement avec un message explicite, sans perdre de donnée.',
+        'Nouvelle étape SQL 26 (rejouable) : crée les colonnes qr_code et rack_location de stk_products. Exécutez dist/install.sql.',
+      ],
+      en: [
+        'CSV import: tags, supplier 2 and its reference, room, shelf and QR code can now be imported in addition to the existing fields; an empty cell keeps the stored value. The template file is completed.',
+        'Saving a product: only the qr_code and rack_location columns may be dropped when the database does not have them yet, with a visible warning. Any other missing column makes the save fail with an explicit message, without losing data.',
+        'New SQL step 26 (re-runnable): creates the qr_code and rack_location columns of stk_products. Run dist/install.sql.',
+      ],
+      nl: [
+        'CSV-import: tags, leverancier 2 en zijn referentie, ruimte, plank en QR-code kunnen nu worden geïmporteerd naast de bestaande velden; een lege cel behoudt de opgeslagen waarde. Het sjabloonbestand is aangevuld.',
+        'Een artikel opslaan: alleen de kolommen qr_code en rack_location mogen worden weggelaten als de database ze nog niet heeft, met een zichtbare waarschuwing. Elke andere ontbrekende kolom laat het opslaan mislukken met een duidelijke melding, zonder gegevens te verliezen.',
+        'Nieuwe SQL-stap 26 (herhaalbaar): maakt de kolommen qr_code en rack_location van stk_products aan. Voer dist/install.sql uit.',
+      ],
+    },
+  },
+  {
     version: '5.28.8',
     schemaVersion: '2.10.0',
     date: '2026-12-05',

@@ -114,6 +114,7 @@ import { Language, translations, TranslationKey } from '../i18n/translations';
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import {
   getClientSupabase,
+  fetchProjectMovementsFromSupabase,
   fetchAllClientData,
   fetchLoginDirectory,
   fetchPublicAppSettings,
@@ -632,6 +633,10 @@ interface AppContextType {
     projectNumber: string,
     note?: string | null
   ) => Promise<{ success: boolean; message: string; error?: string }>;
+  /** v5.28.10 — mouvements complets d'un chantier (serveur, paginé) pour l'analyse des coûts. */
+  fetchProjectCostMovements: (
+    projectNumber: string
+  ) => Promise<{ rows: StockMovement[]; error?: string; truncated?: boolean }>;
 
   // Roles CRUD
   saveRole: (role: Partial<Role>) => Promise<boolean>;
@@ -7617,10 +7622,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             }
             alert(res.error);
           } else if (res.success) {
+            if (res.warning) alert(res.warning);
             const targetQty = Number(savedProduct.quantity) || 0;
             const prevQty = existingProd ? Number(existingProd.quantity) || 0 : 0;
             const targetDepot = savedProduct.store_name || 'Dépôt Principal';
-            if ((isNew && targetQty >= 0) || (!isNew && existingProd && targetQty !== prevQty)) {
+            // v5.28.10 : un changement d'emplacement seul (quantité inchangée) est aussi enregistré,
+            // via un mouvement d'inventaire de variation nulle (traçable) dans le dépôt concerné.
+            const newRackForSave = String(savedProduct.rack_location || '').trim() || savedProduct.shelf_name || '';
+            const currentLevel = stockLevels.find(
+              (l) => String(l.product_id) === String(savedProduct.id) && (l.depot_name || 'Dépôt Principal') === targetDepot
+            );
+            const oldRackForSave = String(currentLevel?.rack_location || existingProd?.rack_location || '').trim();
+            const rackChangedOnly =
+              !isNew && !!existingProd && targetQty === prevQty && !!newRackForSave && newRackForSave !== oldRackForSave;
+            if ((isNew && targetQty >= 0) || (!isNew && existingProd && (targetQty !== prevQty || rackChangedOnly))) {
               const delta = Math.abs(targetQty - prevQty);
               const syncMov: StockMovement = {
                 id: `mov-init-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
@@ -7634,7 +7649,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                 quantity: targetQty,
                 quantity_changed: delta,
                 depot_name: targetDepot,
-                reason: isNew ? 'Stock initial à la création' : 'Ajustement fiche article',
+                reason: isNew ? 'Stock initial à la création' : rackChangedOnly ? 'Changement d\'emplacement' : 'Ajustement fiche article',
                 site_number: 'CATALOGUE',
                 department_name: isNew ? 'Stock initial' : 'Ajustement fiche article',
                 total_cost: delta * (savedProduct.unit_price || 0),
@@ -7711,7 +7726,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       notifyRealtimeDataMutated('products');
       return true;
     },
-    [products, license, supabaseUrl, supabaseKey, currentUser, language, logActivity, userHasPermission, refreshRejectedSyncOps]
+    [products, stockLevels, license, supabaseUrl, supabaseKey, currentUser, language, logActivity, userHasPermission, refreshRejectedSyncOps]
   );
 
   const deleteProduct = useCallback(async (productId: string) => {
@@ -8180,6 +8195,25 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     notifyRealtimeDataMutated('projects');
     return true;
   }, [supabaseUrl, supabaseKey, userHasPermission]);
+
+  const fetchProjectCostMovements = useCallback(
+    async (projectNumber: string): Promise<{ rows: StockMovement[]; error?: string; truncated?: boolean }> => {
+      if (!supabaseUrl || !supabaseKey) {
+        // Hors connexion : repli sur les mouvements déjà chargés (7 derniers jours seulement)
+        return {
+          rows: movements.filter((m) => String(m.site_number || '').trim().toLowerCase() === String(projectNumber).trim().toLowerCase()),
+          error: tr(language, 'Hors connexion : seuls les mouvements récents déjà chargés sont analysés.', 'Offline: only recently loaded movements are analysed.'),
+        };
+      }
+      try {
+        const client = getClientSupabase(supabaseUrl, supabaseKey);
+        return await fetchProjectMovementsFromSupabase(client, projectNumber);
+      } catch (e: any) {
+        return { rows: [], error: String(e?.message || e) };
+      }
+    },
+    [supabaseUrl, supabaseKey, movements, language]
+  );
 
   const closeProject = useCallback(
     async (
@@ -9077,6 +9111,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       saveProject,
       deleteProject,
       closeProject,
+      fetchProjectCostMovements,
       reopenProject,
       saveRole,
       deleteRole,
@@ -9320,6 +9355,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       saveProject,
       deleteProject,
       closeProject,
+      fetchProjectCostMovements,
       reopenProject,
       saveRole,
       deleteRole,

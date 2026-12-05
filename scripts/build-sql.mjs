@@ -159,6 +159,12 @@ export const SQL_STEPS = [
     label: 'v5.24.0 : suppression multiple de références et migration du contenu d\'un dépôt (RPC delete_products_bulk, migrate_depot_content)',
   },
   {
+    step: '26',
+    sourceRel: 'supabase-client/26_products_missing_columns.sql',
+    migrationName: '20261005069999_26_products_missing_columns.sql',
+    label: 'v5.28.9 : colonnes qr_code et rack_location de stk_products (évite « Could not find the column … in the schema cache »)',
+  },
+  {
     step: '07',
     sourceRel: 'supabase-client/07_app_compat.sql',
     migrationName: '20261005070000_07_app_compat.sql',

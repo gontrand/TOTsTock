@@ -3,6 +3,7 @@ import { tr } from '../i18n/dutchTranslator';
 import { useApp } from '../context/AppContext';
 import { Department, Project } from '../types';
 import { SearchableSelect } from './SearchableSelect';
+import { ProjectCostAnalysisPanel } from './ProjectCostAnalysisPanel';
 import {
   requestGuardedNavigation,
   scrollToAndFocusForm,
@@ -143,6 +144,9 @@ export const DepartmentsProjectsModal: React.FC = () => {
   const canDeleteDep = isSuperOrAdmin || userHasPermission('perm_dep_delete');
   const canEditProj = isSuperOrAdmin || userHasPermission('perm_proj_edit');
   const canDeleteProj = isSuperOrAdmin || userHasPermission('perm_proj_delete');
+  // v5.28.10 — analyse des coûts : permission dédiée + affichage des prix (jamais un numéro de rôle)
+  const canCostAnalysis = userHasPermission('perm_project_cost_analysis') && userHasPermission('perm_prod_view_price');
+  const [costProject, setCostProject] = useState<Project | null>(null);
 
   // Selected Department for Project filtering
   const currentSelectedDep = useMemo(() => {
@@ -1257,6 +1261,16 @@ export const DepartmentsProjectsModal: React.FC = () => {
                             </button>
                           )
                         )}
+                        {canCostAnalysis && (
+                          <button
+                            type="button"
+                            onClick={() => setCostProject(p)}
+                            className="px-2.5 py-1.5 rounded-lg bg-sky-50 dark:bg-sky-950/50 hover:bg-sky-100 text-sky-700 dark:text-sky-300 text-[11px] font-bold flex items-center gap-1 transition cursor-pointer"
+                          >
+                            <span aria-hidden>📊</span>
+                            <span>{tr(language, 'Analyse des coûts', 'Cost analysis', 'Kostenanalyse')}</span>
+                          </button>
+                        )}
                         {canEditProj && (
                           <button
                             onClick={() => handleEditProj(p)}
@@ -1456,6 +1470,9 @@ export const DepartmentsProjectsModal: React.FC = () => {
               </div>
             </div>
           </div>
+        )}
+        {costProject && canCostAnalysis && (
+          <ProjectCostAnalysisPanel project={costProject} onClose={() => setCostProject(null)} />
         )}
       </div>
     </div>

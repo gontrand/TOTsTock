@@ -21,7 +21,7 @@ export const RECOMMENDED_ROLES_SPEC: Role[] = [
       'perm_mov_tabs', 'perm_mov_view_all', 'perm_mov_view_depot', 'perm_mov_tab_my', 'perm_mov_tab_proj', 'perm_mov_filter_dep', 'perm_mov_export_csv',
       'perm_create_order', 'perm_order_approve', 'perm_order_cancel',
       'perm_menu_profile', 'perm_menu_language', 'perm_manage_currency',
-      'perm_depproj_menu', 'perm_dep_edit', 'perm_dep_delete', 'perm_proj_edit', 'perm_proj_delete',
+      'perm_depproj_menu', 'perm_project_cost_analysis', 'perm_dep_edit', 'perm_dep_delete', 'perm_proj_edit', 'perm_proj_delete',
       'perm_manage_categories',
       'perm_manage_depots', 'perm_depot_create', 'perm_depot_toggle_status', 'perm_depot_delete',
       'perm_report_view', 'perm_report_stock_levels', 'perm_audit_view', 'perm_view_all_login_logs', 'perm_config_email', 'perm_email_manual_send',
@@ -126,7 +126,7 @@ export const RECOMMENDED_ROLES_SPEC: Role[] = [
       'perm_prod_view', 'perm_prod_view_price', 'perm_inv_btn_scan', 'perm_inv_filters',
       'perm_create_order', 'perm_order_approve', 'perm_order_cancel',
       'perm_mov_tabs', 'perm_mov_tab_proj', 'perm_mov_filter_dep', 'perm_mov_export_csv',
-      'perm_depproj_menu', 'perm_report_view',
+      'perm_depproj_menu', 'perm_project_cost_analysis', 'perm_report_view',
       'perm_manage_users', 'perm_user_block', 'perm_user_force_pin',
       'perm_menu_profile', 'perm_menu_language', 'perm_doc_manual'
     ],

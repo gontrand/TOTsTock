@@ -106,6 +106,42 @@ const TARGET_FIELDS: Array<{
     labelNl: 'Leveranciersreferentie',
   },
   {
+    field: 'supplier_2_name',
+    labelFr: 'Fournisseur 2',
+    labelEn: 'Supplier 2',
+    labelNl: 'Leverancier 2',
+  },
+  {
+    field: 'ref_supplier_2',
+    labelFr: 'Réf fournisseur 2',
+    labelEn: 'Supplier 2 reference',
+    labelNl: 'Leveranciersreferentie 2',
+  },
+  {
+    field: 'tags',
+    labelFr: 'Tags',
+    labelEn: 'Tags',
+    labelNl: 'Tags',
+  },
+  {
+    field: 'room_name',
+    labelFr: 'Pièce',
+    labelEn: 'Room',
+    labelNl: 'Ruimte',
+  },
+  {
+    field: 'shelf_name',
+    labelFr: 'Étagère',
+    labelEn: 'Shelf',
+    labelNl: 'Plank',
+  },
+  {
+    field: 'qr_code',
+    labelFr: 'QR Code (sinon = référence)',
+    labelEn: 'QR code (defaults to reference)',
+    labelNl: 'QR-code (anders = referentie)',
+  },
+  {
     field: 'description',
     labelFr: 'Description',
     labelEn: 'Description',

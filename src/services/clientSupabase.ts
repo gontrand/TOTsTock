@@ -2220,6 +2220,44 @@ export async function searchStockMovementsOnServer(
   return { rows, totalCount };
 }
 
+/**
+ * v5.28.10 — Récupère TOUS les mouvements d'un chantier (pagination par pages de 1000, plafond de sécurité 20 000)
+ * via la RPC `search_stock_movements`. L'état client `movements` ne couvre que 7 jours / 500 lignes : il ne peut
+ * donc pas servir à l'analyse des coûts.
+ */
+export async function fetchProjectMovementsFromSupabase(
+  client: SupabaseClient,
+  projectNumber: string
+): Promise<{ rows: StockMovement[]; error?: string; truncated?: boolean }> {
+  const site = String(projectNumber || '').trim();
+  if (!site) return { rows: [] };
+  const filters: MovementSearchFilters = {
+    periodPreset: 'ALL',
+    fromDate: '',
+    toDate: '',
+    type: 'ALL',
+    user: '',
+    department: 'ALL',
+    site,
+    depot: 'ALL',
+    reference: '',
+    orderNumber: '',
+    minCost: '',
+    maxCost: '',
+    text: '',
+  };
+  const PAGE = 1000;
+  const MAX = 20000;
+  const all: StockMovement[] = [];
+  for (let offset = 0; offset < MAX; offset += PAGE) {
+    const res = await searchStockMovementsOnServer(client, filters, PAGE, offset);
+    if (res.error) return { rows: all, error: res.error };
+    all.push(...res.rows);
+    if (res.rows.length < PAGE) return { rows: all };
+  }
+  return { rows: all, truncated: true };
+}
+
 /** Plus grand updated_at (chaîne ISO) parmi des lignes brutes, pour faire avancer le curseur de synchro delta. */
 function maxUpdatedAtIso(rows: Array<{ updated_at?: unknown }> | null | undefined): string | undefined {
   if (!Array.isArray(rows) || rows.length === 0) return undefined;
@@ -2693,15 +2731,23 @@ export async function transitionOrderStatusSupabase(
 }
 
 /**
- * Écritures tolérantes aux colonnes absentes du schéma : si PostgREST répond
- * « Could not find the 'X' column of 'table' in the schema cache » (PGRST204), la colonne signalée
- * est retirée de la ou des lignes envoyées et l'écriture est rejouée (champ purement client comme
- * rack_location, colonne d'un script SQL pas encore rejoué, cache de schéma périmé…).
+ * Colonnes purement « client » que l'application peut envoyer à stk_products alors que la base
+ * ne les a pas encore (script 26) : seules celles-ci peuvent être écartées d'un enregistrement.
  */
-async function runWithColumnFallback<T extends { error: any }>(
+export const DROPPABLE_PRODUCT_COLUMNS: readonly string[] = ['qr_code', 'rack_location'];
+
+/**
+ * Rejoue une écriture quand PostgREST répond « Could not find the 'X' column of 'table' in the
+ * schema cache » (PGRST204), mais UNIQUEMENT si X figure dans `opts.droppable`. Toute autre colonne
+ * inconnue fait échouer l'écriture avec un message qui nomme la colonne : aucune donnée métier
+ * n'est jamais perdue en silence. Les colonnes écartées sont renvoyées dans `opts.dropped`.
+ */
+export async function runWithColumnFallback<T extends { error: any }>(
   meta: Record<string, any> | Record<string, any>[],
-  run: (m: any) => PromiseLike<T>
+  run: (m: any) => PromiseLike<T>,
+  opts: { droppable?: readonly string[]; dropped?: string[] } = {}
 ): Promise<T> {
+  const droppable = opts.droppable || [];
   const strip = (m: any, col: string) => {
     if (Array.isArray(m)) return m.map((row) => { const { [col]: _omit, ...rest } = row; return rest; });
     const { [col]: _omit, ...rest } = m;
@@ -2713,7 +2759,17 @@ async function runWithColumnFallback<T extends { error: any }>(
   for (let i = 0; i < 12 && res.error; i++) {
     const col = /Could not find the '([^']+)' column/i.exec(String(res.error.message || ''))?.[1];
     if (!col || !has(current, col)) break;
-    console.warn(`[TOT Stock] colonne « ${col} » absente du schéma : écartée de l'enregistrement (rejouer install.sql puis NOTIFY pgrst, 'reload schema').`);
+    if (!droppable.includes(col)) {
+      res = {
+        ...res,
+        error: {
+          ...res.error,
+          message: `${res.error.message} — Colonne « ${col} » absente de la base : exécutez dist/install.sql (ou supabase db push), puis NOTIFY pgrst, 'reload schema'. Rien n'a été enregistré.`,
+        },
+      };
+      break;
+    }
+    opts.dropped?.push(col);
     current = strip(current, col);
     res = await run(current);
   }
@@ -2724,7 +2780,12 @@ export async function upsertProductToSupabase(
   client: SupabaseClient,
   product: Product,
   canEditAllFields: boolean = true
-): Promise<{ success: boolean; error?: string }> {
+): Promise<{ success: boolean; error?: string; warning?: string }> {
+  const dropped: string[] = [];
+  const warn = () =>
+    dropped.length
+      ? `Enregistré, mais la base n'a pas la colonne « ${dropped.join(', ')} » : cette valeur n'est pas conservée. Exécutez dist/install.sql (étape 26) puis rechargez.`
+      : undefined;
   try {
     const prodTable = TABLES.products;
     
@@ -2745,14 +2806,16 @@ export async function upsertProductToSupabase(
     // 1. Si l'article existe déjà (par id ou reference), exécuter un UPDATE d'abord pour éviter
     // de déclencher inutilement les triggers BEFORE INSERT de quota sur une simple modification
     if (product.id) {
-      const updRes = await runWithColumnFallback(productMetadata, (m) =>
-        client.from(prodTable).update(m).eq('id', product.id).select('id')
+      const updRes = await runWithColumnFallback(
+        productMetadata,
+        (m) => client.from(prodTable).update(m).eq('id', product.id).select('id'),
+        { droppable: DROPPABLE_PRODUCT_COLUMNS, dropped }
       );
       const updatedById = updRes.data;
       const updErr = updRes.error;
       if (!updErr && Array.isArray(updatedById) && updatedById.length > 0) {
         notifyRealtimeDataMutated('products');
-        return { success: true };
+        return { success: true, warning: warn() };
       }
       if (updErr && updErr.code === '23505') {
         return {
@@ -2763,7 +2826,10 @@ export async function upsertProductToSupabase(
       }
     }
 
-    const upRes = await runWithColumnFallback(productMetadata, (m) => client.from(prodTable).upsert([m]));
+    const upRes = await runWithColumnFallback(productMetadata, (m) => client.from(prodTable).upsert([m]), {
+      droppable: DROPPABLE_PRODUCT_COLUMNS,
+      dropped,
+    });
     const error = upRes.error;
     if (error) {
       if (error.code === '23505') {
@@ -2776,7 +2842,7 @@ export async function upsertProductToSupabase(
       return { success: false, error: formatPostgresErrorMessage(error) };
     }
     notifyRealtimeDataMutated('products');
-    return { success: true };
+    return { success: true, warning: warn() };
   } catch (err: any) {
     return { success: false, error: err?.message || 'Erreur inconnue' };
   }
