@@ -233,6 +233,7 @@ describe('Prompt v55 — Versions 5.16.0 / Schéma 2.10.0, Script 18_password_re
     const idx23 = stepNumbers.indexOf('23');
     const idx24 = stepNumbers.indexOf('24');
     const idx25 = stepNumbers.indexOf('25');
+    const idx26 = stepNumbers.indexOf('26');
     const idx07 = stepNumbers.indexOf('07');
     expect(idx17).toBeGreaterThan(0);
     expect(idx18).toBe(idx17 + 1);
@@ -247,7 +248,9 @@ describe('Prompt v55 — Versions 5.16.0 / Schéma 2.10.0, Script 18_password_re
     // v5.23.0 : 24 (grants étendus + seeding perm_admin_level + policies 100% perm) s'intercale avant 07
     expect(idx24).toBe(idx23 + 1);
     expect(idx25).toBe(idx24 + 1);
-    expect(idx07).toBe(idx25 + 1);
+    // v5.28.9 : 26 (colonnes qr_code / rack_location de stk_products) s'intercale avant 07
+    expect(idx26).toBe(idx25 + 1);
+    expect(idx07).toBe(idx26 + 1);
 
     expect(SQL_SCRIPT_18_PASSWORD_RESET).toContain('CREATE TABLE IF NOT EXISTS public.core_password_resets');
     expect(SQL_SCRIPT_18_PASSWORD_RESET).toContain('CREATE OR REPLACE FUNCTION public.purge_expired_password_resets()');
