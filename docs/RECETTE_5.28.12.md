@@ -15,6 +15,15 @@ Cocher chaque point sur une instance Supabase de test, puis conserver cette fich
 - [ ] Filtre par dates cohérent ; export CSV s'ouvre dans Excel (accents, montants à virgule).
 - [ ] Chantier ayant des mouvements de plus de 7 jours : ils sont bien comptés.
 
+## Bureau, retours et saisies explicites (5.28.11 – 5.28.12)
+- [ ] Application de bureau : Paramètres → Départements & Projets : le bouton « Analyse des coûts » apparaît sur chaque chantier avec les deux droits, et disparaît sans l'un des deux.
+- [ ] Mobile, panier en mode Entrée : le champ chantier affiche « Entrée générale » par défaut ; une entrée sans chantier ne change pas le coût d'un chantier.
+- [ ] Entrée avec un chantier choisi : le retour est déduit du coût de ce chantier.
+- [ ] Commande (mobile et bureau) : chantier et dépôt vides au départ ; bouton grisé tant qu'ils ne sont pas choisis ; aucune commande créée avec « CH-00 » ou « CHANTIER ».
+- [ ] Transfert : dépôts source et destination vides au départ (sauf ouverture depuis une fiche article) ; validation impossible sans les deux.
+- [ ] Suppression d'un dépôt contenant du stock : dépôt de destination vide au départ ; confirmation impossible sans choix.
+- [ ] Nouvel utilisateur (mobile et bureau) : département vide au départ ; création impossible sans département.
+
 ## Intégrité
 - [ ] Workflow « TOT Stock — Tests » vert ; artefact `resultats-tests` téléchargé et archivé.
 - [ ] Version affichée dans « À propos » : 5.28.12.

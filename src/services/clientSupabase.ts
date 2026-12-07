@@ -1,4 +1,5 @@
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
+import { getInitialInsertStatus, replayOrderTransitions } from './orderReplay';
 import {
   APP_VERSION,
   EXPECTED_SCHEMA_VERSION,
@@ -3890,6 +3891,11 @@ export async function upsertOrderToSupabase(
       }
 
       const attemptUpdateFields = buildUpdateFields(currentOrderNumber);
+      // La politique RLS d'insertion n'accepte que WAITING_APPROVAL / PENDING : une commande créée
+      // hors-ligne puis préparée/prête/retirée localement est donc insérée à l'état initial,
+      // puis ses transitions sont rejouées une à une (le trigger serveur valide chaque étape).
+      const initialInsertStatus = getInitialInsertStatus(order.status);
+      const needsReplay = initialInsertStatus !== order.status;
       const fullPayload = {
         id: order.id,
         order_number: currentOrderNumber,
@@ -3898,11 +3904,35 @@ export async function upsertOrderToSupabase(
         requester_department: order.requester_department || null,
         created_at: order.created_at,
         ...attemptUpdateFields,
+        ...(needsReplay
+          ? {
+              status: initialInsertStatus,
+              signature_data: null,
+              proof_photo_url: null,
+              collected_at: null,
+              collected_by: null,
+              ready_at: null,
+              ready_qr_code: null,
+              pickup_zone: null,
+            }
+          : {}),
       };
 
-      const { error } = await runWithColumnFallback(fullPayload as any, (m) =>
+      let { error } = await runWithColumnFallback(fullPayload as any, (m) =>
         client.from(orderTable).upsert([m], { onConflict: 'id' })
       );
+      if (!error && needsReplay) {
+        const replay = await replayOrderTransitions(
+          client,
+          orderTable,
+          order.id,
+          initialInsertStatus,
+          order.status,
+          attemptUpdateFields as Record<string, any>,
+          stripLegacyFields(attemptUpdateFields) as Record<string, any>
+        );
+        if (replay.error) error = replay.error;
+      }
       if (!error) {
         mirrorOrderToSettings(client, {
           ...order,

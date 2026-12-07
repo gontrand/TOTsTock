@@ -19,6 +19,30 @@ export interface ChangelogEntry {
  */
 export const RECENT_CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: '5.28.13',
+    schemaVersion: '2.10.0',
+    date: '2026-12-07',
+    title: {
+      fr: 'Commandes créées hors-ligne : synchronisation et retrait corrigés',
+      en: 'Orders created offline: sync and pick-up fixed',
+      nl: 'Offline aangemaakte bestellingen: synchronisatie en afhaling hersteld',
+    },
+    highlights: {
+      fr: [
+        "Une commande créée hors-ligne (suffixe _OFF), préparée puis prête, ne provoque plus l'erreur « row-level security policy » : ses étapes sont rejouées à la synchronisation.",
+        "Le bouton « Confirmer le retrait » aboutit désormais pour ces commandes.",
+      ],
+      en: [
+        'An order created offline (_OFF suffix), prepared and ready, no longer triggers the "row-level security policy" error: its steps are replayed on sync.',
+        'The "Confirm pick-up" button now works for these orders.',
+      ],
+      nl: [
+        'Een offline aangemaakte bestelling (_OFF), voorbereid en klaar, geeft geen "row-level security"-fout meer: de stappen worden bij synchronisatie opnieuw afgespeeld.',
+        'De knop "Afhaling bevestigen" werkt nu voor deze bestellingen.',
+      ],
+    },
+  },
+  {
     version: '5.28.12',
     schemaVersion: '2.10.0',
     date: '2026-12-05',

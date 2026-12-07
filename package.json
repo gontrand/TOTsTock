@@ -3,7 +3,7 @@
   "private": true,
   "license": "UNLICENSED",
   "author": "Gontrand NYUNG",
-  "version": "5.28.12",
+  "version": "5.28.13",
   "type": "module",
   "scripts": {
     "predev": "npm run build:sql",
