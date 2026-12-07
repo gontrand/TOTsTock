@@ -25,9 +25,9 @@ function memoryStorage() {
 }
 
 describe('v5.17.0 à v5.22.1 — version bêta, conditions d’utilisation et protection de l’œuvre', () => {
-  it('aligne la version sur 5.28.13 (versionCode 76)', () => {
+  it('aligne la version sur 5.28.13 (versionCode 77)', () => {
     expect(APP_VERSION).toBe('5.28.13');
-    expect(JSON.parse(read('android/version-code.json')).versionCode).toBe(76);
+    expect(JSON.parse(read('android/version-code.json')).versionCode).toBe(77);
     expect(read('android/app/build.gradle')).toContain('versionName "5.28.13"');
   });
 

@@ -83,9 +83,20 @@ describe('v60 — Section 8 : Retrait signé (demandeur ou délégué uniquement
   it('envoie status=COLLECTED et signature_data dans la même requête UPDATE sans appeler transition_order_status', async () => {
     const upsertSpy = vi.fn().mockResolvedValue({ error: null });
     const rpcSpy = vi.fn().mockResolvedValue({ error: null });
+    const updates: any[] = [];
+    const updateSpy = vi.fn((payload: any) => {
+      updates.push(payload);
+      return {
+        eq: () =>
+          Object.assign(Promise.resolve({ error: null, data: [] }), {
+            select: async () => ({ data: [], error: null }),
+          }),
+      };
+    });
     const fakeClient: any = {
       from: vi.fn((table: string) => ({
         upsert: table === 'stk_material_orders' ? upsertSpy : vi.fn().mockResolvedValue({ error: null }),
+        update: updateSpy,
       })),
       rpc: rpcSpy,
     };
@@ -103,10 +114,15 @@ describe('v60 — Section 8 : Retrait signé (demandeur ou délégué uniquement
     expect(upsertSpy).toHaveBeenCalledTimes(1);
     const rawArg = upsertSpy.mock.calls[0][0];
     const payload = Array.isArray(rawArg) ? rawArg[0] : rawArg;
-    expect(payload.status).toBe('COLLECTED');
-    expect(payload.signature_data).toBe(VALID_SIGNATURE);
-    expect(payload.collected_by).toBe('Alice Demandeur');
-    expect(payload.collected_at).toBe('2026-04-10T10:30:00.000Z');
+    // 5.28.13 : la RLS d'insertion n'accepte que PENDING/WAITING_APPROVAL -> insertion initiale puis rejeu
+    expect(payload.status).toBe('PENDING');
+    expect(payload.signature_data).toBe(null);
+    const last = updates[updates.length - 1];
+    expect(last.status).toBe('COLLECTED');
+    expect(last.signature_data).toBe(VALID_SIGNATURE);
+    expect(last.collected_by).toBe('Alice Demandeur');
+    expect(last.collected_at).toBe('2026-04-10T10:30:00.000Z');
+    expect(updates.slice(-3).map((u) => u.status)).toEqual(['PREPARING', 'READY', 'COLLECTED']);
     // Ne doit jamais appeler transition_order_status pour COLLECTED
     expect(rpcSpy).not.toHaveBeenCalled();
   });
