@@ -1,5 +1,5 @@
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
-import { getInitialInsertStatus, replayOrderTransitions } from './orderReplay';
+import { getInitialInsertStatus, planOrderResume, replayOrderTransitions } from './orderReplay';
 import {
   APP_VERSION,
   EXPECTED_SCHEMA_VERSION,
@@ -3779,6 +3779,49 @@ export async function upsertOrderToSupabase(
         const errCode = String(updErr.code || '');
         // Si la base refuse la mise à jour pour raison métier / droits / signature manquante / projet terminé (42501, 23514, 22023, P0001),
         // remonter immédiatement le message tel quel sans retomber sur transition_order_status ni upsert.
+        // Reprise après interruption : saut de statut refusé (22023) -> lire le statut réel du serveur
+        // et ne rejouer que les étapes manquantes (jamais de régression, jamais de double retrait).
+        if (errCode === '22023' && /transition|clôturée|cloturee/i.test(String(updErr.message || ''))) {
+          try {
+            const { data: srv } = await client
+              .from(orderTable)
+              .select('status')
+              .eq('id', order.id)
+              .maybeSingle();
+            const plan = planOrderResume(srv?.status, order.status);
+            if (plan === 'already_done') {
+              mirrorOrderToSettings(client, { ...order, updated_at: nowIso }).catch(() => {});
+              return { success: true, orderNumber: currentOrderNumber };
+            }
+            if (plan === 'replay' && srv?.status) {
+              const rp = await replayOrderTransitions(
+                client,
+                orderTable,
+                order.id,
+                String(srv.status),
+                order.status,
+                updateFields as Record<string, any>,
+                legacyUpdateFields as Record<string, any>
+              );
+              if (!rp.error) {
+                mirrorOrderToSettings(client, { ...order, updated_at: nowIso }).catch(() => {});
+                return { success: true, orderNumber: currentOrderNumber };
+              }
+              if (isNetworkOrFetchError(rp.error)) {
+                return { success: false, error: rp.error.message, isNetworkError: true };
+              }
+              return {
+                success: false,
+                error: translatePermissionDeniedError(rp.error),
+                isNetworkError: false,
+              };
+            }
+          } catch (e: any) {
+            if (isNetworkOrFetchError(e)) {
+              return { success: false, error: e.message, isNetworkError: true };
+            }
+          }
+        }
         if (
           errCode === '42501' ||
           errCode === '23514' ||

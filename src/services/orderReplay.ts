@@ -49,3 +49,23 @@ export async function replayOrderTransitions(
   return {};
 }
 
+
+/**
+ * Décide comment reprendre la synchro d'une commande déjà présente sur le serveur :
+ * - 'already_done' : le serveur est au même statut ou plus avancé (aucune régression, aucun doublon) ;
+ * - 'replay' : rejouer les étapes manquantes depuis le statut serveur ;
+ * - 'none' : cas non géré (statut inconnu ou terminal divergent).
+ */
+export function planOrderResume(
+  serverStatus: string | null | undefined,
+  target: string | null | undefined
+): 'already_done' | 'replay' | 'none' {
+  const sv = String(serverStatus || '');
+  const tg = String(target || '');
+  const i = ORDER_REPLAY_CHAIN.indexOf(sv);
+  const j = ORDER_REPLAY_CHAIN.indexOf(tg);
+  if (sv === tg) return 'already_done';
+  if (i >= 0 && j >= 0) return j > i ? 'replay' : 'already_done';
+  if (sv === 'WAITING_APPROVAL' && j >= 0) return 'none';
+  return 'none';
+}

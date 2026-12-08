@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { getInitialInsertStatus, replayOrderTransitions } from '../services/orderReplay';
+import { getInitialInsertStatus, planOrderResume, replayOrderTransitions } from '../services/orderReplay';
 
 function fakeClient(log: any[], failAt?: string) {
   return {
@@ -38,5 +38,15 @@ describe('commande hors-ligne : rejeu des transitions', () => {
     const r = await replayOrderTransitions(fakeClient(log, 'READY'), 't', 'id', 'PENDING', 'COLLECTED', {}, {});
     expect(r.error.code).toBe('42501');
     expect(log).toEqual(['PREPARING', 'READY']);
+  });
+
+  it('reprise après coupure : repart du statut serveur, sans régression', async () => {
+    expect(planOrderResume('PREPARING', 'COLLECTED')).toBe('replay');
+    expect(planOrderResume('COLLECTED', 'READY')).toBe('already_done');
+    expect(planOrderResume('COLLECTED', 'COLLECTED')).toBe('already_done');
+    expect(planOrderResume('READY', 'PREPARING')).toBe('already_done');
+    const log: any[] = [];
+    await replayOrderTransitions(fakeClient(log), 't', 'id', 'PREPARING', 'COLLECTED', { signature_data: 's' }, {});
+    expect(log).toEqual(['READY', 'COLLECTED']);
   });
 });

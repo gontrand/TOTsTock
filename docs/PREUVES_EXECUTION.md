@@ -12,12 +12,12 @@ Ce document dit **ce qui est prouvé, comment, et où se trouve la preuve**. Il 
 SUPABASE_URL=https://xxxx.supabase.co SUPABASE_KEY=<clé anon> npm run check:db
 ```
 Compare les colonnes de `dist/install.sql` à celles réellement exposées par l'instance (description OpenAPI de PostgREST). Lecture seule, sans dépendance. Code de sortie 1 s'il manque des colonnes, avec le correctif à appliquer (`dist/install.sql` puis `NOTIFY pgrst, 'reload schema';`). Option `--tables stk_products,stk_stock_levels` pour cibler.
-Archiver la sortie datée du script : c'est la preuve que la base est conforme à la version.
+Archiver la sortie datée du script : c'est la preuve que les colonnes exposées sont conformes à la version. Ce contrôle ne vérifie ni la présence de toutes les tables, ni les politiques RLS, ni les fonctions RPC, ni les autorisations : ne pas conclure à une base « entièrement conforme » sur sa seule base.
 
 ## 3. Ce qui reste à prouver par vous (non automatisable ici)
 | Preuve | Comment | Où l'archiver |
 |---|---|---|
-| Recette fonctionnelle signée | `docs/RECETTE_5.28.12.md` sur une instance de test | dossier de livraison |
+| Recette fonctionnelle signée | `docs/RECETTE_5.28.15.md` sur une instance de test | dossier de livraison |
 | Restauration réelle d'une sauvegarde | restaurer sur une instance vide, puis `npm run check:db` | PV daté |
 | Synchro hors ligne sous charge | scénario de la recette (coupure réseau pendant des saisies) | PV daté |
 | Pilote utilisateur | 1 à 2 semaines avec un site réel, anomalies notées | rapport de pilote |

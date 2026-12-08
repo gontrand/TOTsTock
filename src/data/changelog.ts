@@ -19,6 +19,54 @@ export interface ChangelogEntry {
  */
 export const RECENT_CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: '5.28.15',
+    schemaVersion: '2.10.0',
+    date: '2026-12-08',
+    title: {
+      fr: 'Reprise des commandes hors-ligne : cas des commandes déjà clôturées',
+      en: 'Offline order resume: already closed orders',
+      nl: 'Hervatten van offline bestellingen: reeds afgesloten bestellingen',
+    },
+    highlights: {
+      fr: [
+        "Une commande déjà retirée sur le serveur ne provoque plus d'erreur lors d'une nouvelle synchronisation : l'application constate qu'elle est à jour et ne modifie rien.",
+        "Une copie locale en retard ne fait jamais reculer une commande déjà avancée sur le serveur.",
+      ],
+      en: [
+        'An order already picked up on the server no longer raises an error on a new sync: the app sees it is up to date and changes nothing.',
+        'A stale local copy never moves a server order backwards.',
+      ],
+      nl: [
+        'Een reeds afgehaalde bestelling geeft bij een nieuwe synchronisatie geen fout meer: de app ziet dat ze up-to-date is en wijzigt niets.',
+        'Een verouderde lokale kopie zet een bestelling op de server nooit terug.',
+      ],
+    },
+  },
+  {
+    version: '5.28.14',
+    schemaVersion: '2.10.0',
+    date: '2026-12-07',
+    title: {
+      fr: 'Synchronisation hors-ligne fiabilisée et CI corrigée',
+      en: 'More reliable offline sync and fixed CI',
+      nl: 'Betrouwbaardere offline synchronisatie en CI hersteld',
+    },
+    highlights: {
+      fr: [
+        "Si la connexion est coupée en pleine synchronisation d'une commande hors-ligne, la reprise repart du statut réel du serveur : aucune régression, aucun double retrait.",
+        "Le workflow GitHub des tests s'installe désormais sans package-lock.json.",
+      ],
+      en: [
+        'If the connection drops during an offline order sync, the retry resumes from the real server status: no regression, no double pick-up.',
+        'The GitHub tests workflow now installs without package-lock.json.',
+      ],
+      nl: [
+        'Als de verbinding wegvalt tijdens de synchronisatie van een offline bestelling, hervat de volgende poging vanaf de echte serverstatus: geen terugval, geen dubbele afhaling.',
+        'De GitHub-testworkflow installeert nu zonder package-lock.json.',
+      ],
+    },
+  },
+  {
     version: '5.28.13',
     schemaVersion: '2.10.0',
     date: '2026-12-07',

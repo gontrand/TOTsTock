@@ -6,7 +6,7 @@
 
 | Commande | Attendu | Résultat |
 |---|---|---|
-| `npm ci` | installation sans erreur | |
+| `npm install --legacy-peer-deps` | installation sans erreur | |
 | `npx tsc --noEmit` | 0 erreur | |
 | `npm test` (Vitest) | tous les tests passent | |
 | `npm run build` | build complet sans erreur | |
